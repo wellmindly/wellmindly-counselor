@@ -220,11 +220,13 @@ export const Profile: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
+            <label htmlFor="profile-credentials" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Award className="w-4 h-4 text-indigo-600" />
               <span>Professional Credentials</span>
             </label>
             <input
+              id="profile-credentials"
+              autoComplete="organization-title"
               type="text"
               required
               value={credentials}
@@ -234,11 +236,12 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
+            <label htmlFor="profile-specializations" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Tag className="w-4 h-4 text-indigo-600" />
               <span>Specializations (comma separated)</span>
             </label>
             <input
+              id="profile-specializations"
               type="text"
               value={specializations}
               onChange={(e) => setSpecializations(e.target.value)}
@@ -247,12 +250,14 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
+            <label htmlFor="profile-phone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Phone className="w-4 h-4 text-indigo-600" />
               <span>Contact Phone</span>
             </label>
             <input
-              type="text"
+              id="profile-phone"
+              autoComplete="tel"
+              type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
@@ -260,11 +265,12 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
+            <label htmlFor="profile-timezone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Globe className="w-4 h-4 text-indigo-600" />
               <span>Primary Time Zone</span>
             </label>
             <select
+              id="profile-timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
@@ -278,10 +284,10 @@ export const Profile: React.FC = () => {
           </div>
 
           <div className="md:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-            <label className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
+            <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
               <Camera className="w-4 h-4 text-indigo-600" />
               <span>Profile Picture & Avatar</span>
-            </label>
+            </p>
 
             <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-5">
               <div className="relative group w-20 h-20 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0 shadow-inner">
@@ -335,6 +341,7 @@ export const Profile: React.FC = () => {
                   <input
                     type="text"
                     readOnly
+                    aria-label="Avatar image address"
                     value={avatarUrl}
                     className="w-full px-3 py-1.5 bg-white border border-slate-200 text-[11px] text-slate-500 rounded-lg focus:outline-none"
                   />
@@ -344,8 +351,9 @@ export const Profile: React.FC = () => {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Biography & Clinical Focus</label>
+            <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-700 mb-1">Biography & Clinical Focus</label>
             <textarea
+              id="profile-bio"
               rows={4}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
@@ -389,11 +397,13 @@ export const Profile: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
+            <label htmlFor="profile-email" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Mail className="w-4 h-4 text-indigo-600" />
               <span>Login Email Address</span>
             </label>
             <input
+              id="profile-email"
+              autoComplete="email"
               type="email"
               required
               value={email}
@@ -408,8 +418,10 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Current Password</label>
+            <label htmlFor="profile-current-password" className="block text-sm font-medium text-slate-700 mb-1">Current Password</label>
             <input
+              id="profile-current-password"
+              autoComplete="current-password"
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -419,8 +431,10 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">New Password</label>
+            <label htmlFor="profile-new-password" className="block text-sm font-medium text-slate-700 mb-1">New Password</label>
             <input
+              id="profile-new-password"
+              autoComplete="new-password"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -430,8 +444,10 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+            <label htmlFor="profile-confirm-password" className="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
             <input
+              id="profile-confirm-password"
+              autoComplete="new-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

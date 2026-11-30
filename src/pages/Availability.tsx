@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { formatZonedClock, isUtcZone, resolveTimeZone } from '../utils/time';
+import { formatTimeRange, formatZonedClock, isUtcZone, resolveTimeZone } from '../utils/time';
+import { Modal } from '../components/Modal';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -98,6 +99,8 @@ export const Availability: React.FC = () => {
     });
   };
 
+  const [pendingUnblock, setPendingUnblock] = useState<Exception | null>(null);
+
   const toggleBlockHour = async (hour: number) => {
     // Each tap is a create/delete round trip; a second tap before the first
     // returned used to create a duplicate block for the same hour.
@@ -105,12 +108,12 @@ export const Availability: React.FC = () => {
     setError(null);
     const existing = findExceptionForHour(hour);
     // An hour can be covered by a longer block (a whole blocked day). Unblocking
-    // deletes that whole exception, so say so instead of silently freeing the day.
+    // deletes that whole exception, so ask first instead of silently freeing the day.
     if (
       existing &&
-      (existing.isFullDay || new Date(existing.endDate).getTime() - new Date(existing.startDate).getTime() > 60 * 60 * 1000) &&
-      !window.confirm(`This hour is part of "${existing.reason || 'a longer block'}". Remove that whole block?`)
+      (existing.isFullDay || new Date(existing.endDate).getTime() - new Date(existing.startDate).getTime() > 60 * 60 * 1000)
     ) {
+      setPendingUnblock(existing);
       return;
     }
     setSaving(true);
@@ -382,7 +385,7 @@ export const Availability: React.FC = () => {
                     <div className="min-w-0">
                       <strong className="text-slate-900">{exc.reason || 'Blocked Window'}</strong>
                       <span className="block text-slate-500 text-[11px] break-words">
-                        {new Date(exc.startDate).toUTCString()} → {new Date(exc.endDate).toUTCString()}
+                        {formatTimeRange(exc.startDate, exc.endDate, timeZone)}
                       </span>
                     </div>
 
@@ -401,6 +404,37 @@ export const Availability: React.FC = () => {
           )}
         </div>
       </div>
+      {pendingUnblock && (
+        <Modal labelledBy="unblock-title" onClose={() => setPendingUnblock(null)}>
+          <h3 id="unblock-title" className="text-lg font-bold text-slate-900">
+            Remove this whole block?
+          </h3>
+          <p className="text-sm text-slate-600">
+            This hour is part of &quot;{pendingUnblock.reason || 'a longer block'}&quot;. Removing it frees every hour it
+            covers ({formatTimeRange(pendingUnblock.startDate, pendingUnblock.endDate, timeZone)}).
+          </p>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setPendingUnblock(null)}
+              className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+            >
+              Keep Block
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = pendingUnblock;
+                setPendingUnblock(null);
+                void removeException(target.id);
+              }}
+              className="min-h-11 px-5 py-2 text-white rounded-xl text-xs font-bold shadow-md bg-rose-600 hover:bg-rose-700"
+            >
+              Remove Block
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };
