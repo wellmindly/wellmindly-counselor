@@ -1,46 +1,48 @@
-# CLAUDE.md
+# CLAUDE.md - WellMindly Counselor Portal
 
-**Quick-start guide for Claude Code - Complete details in linked docs**
+Counselor-facing SPA for counselor.wellmindly.com. Counselors manage availability, run sessions (Jitsi video link),
+write session notes, view per-student history, and edit their profile. Part of the Wellmindly workspace; see
+`../wellmindly-workspace/CLAUDE.md` for the cross-repo rules (branch + draft PR, never push to `main`, test DB and dummy keys only).
 
----
+## Stack
+React 19, TypeScript ~6, Vite 8, Tailwind v4 (`@tailwindcss/vite`, no tailwind.config), react-router-dom 7, axios, lucide-react.
+Lint is oxlint (`.oxlintrc.json`). No test runner is installed.
 
-## Project Overview
-
-Application for See README
-
-**Tech Stack**: Unknown
-
----
-
-## Session Start Protocol ⚡
-
-**MANDATORY** at start of each session:
-
+## Commands
 ```bash
-# Load essential docs (~800 tokens - 2 min read)
-✓ .claude/COMMON_MISTAKES.md      # ⚠️ CRITICAL - Read FIRST
-✓ .claude/QUICK_START.md          # Essential commands
-✓ .claude/ARCHITECTURE_MAP.md     # File locations
+npm ci
+cp .env.example .env        # optional; see Env vars
+npm run dev                 # http://localhost:5174 (strictPort)
+npm run build               # tsc -b && vite build -> dist/
+npm run lint                # oxlint (1 known warning: only-export-components in AuthContext.tsx)
+npm run preview
 ```
+Local backend: `wellmindly-backend` (`npm run dev` on :5000, or any port via VITE_API_URL). Demo login: see `prisma/seed.ts`
+in the backend (vinayakkatyayan@wellmindly.com). Never use production credentials.
 
-**At task completion:**
-- Create completion doc in `.claude/completions/YYYY-MM-DD-task-name.md`
-- Move session file to `.claude/sessions/archive/` (if created)
+## Structure
+- `src/main.tsx`, `src/App.tsx`: router. Public: `/login`, `/reset-password?token=`, `/setup-profile?token=` (invite). Protected (ProtectedLayout + Navbar): `/`, `/availability`, `/sessions`, `/students`, `/profile`. Unknown paths redirect to `/`.
+- `src/api.ts`: axios instance, base `${VITE_API_URL}/v1`; request interceptor adds the bearer token; a 401 on an authenticated request clears the token and fires `counselor:session-expired`. `apiErrorMessage()` normalises the two backend error shapes (`{error:"text"}` and `{error:{code,message}}`); always use it, rendering `data.error` directly crashes React. `resolveAvatarUrl()` rewrites S3 avatar URLs to `/api/v1/counselors/assets/...`.
+- `src/context/AuthContext.tsx`: token in `localStorage['counselor_token']`; profile loaded from `GET /counselors/me/profile`.
+- `src/pages/`: Dashboard, Availability (date exceptions/blocked hours), Sessions (notes, email student, feedback, status change/cancel), StudentTimeline, Profile (avatar upload, account), Login (+forgot password), ResetPassword, SetupProfile.
+- `src/utils/time.ts` (timezone helpers), `src/utils/imageCompressor.ts` (avatar resize, 15 MB cap), `src/lib/analytics.ts` + `components/CookieConsentBanner.tsx` + `AnalyticsTracker.tsx` (consent-gated GA/Clarity; keys named token/password are stripped from event params and `?token=` is stripped from page paths).
+- `src/App.css` and `src/assets/*` are Vite template leftovers and are not imported.
 
-**⚠️ NEVER auto-load:**
-- Files in `.claude/completions/` (0 token cost)
-- Files in `.claude/sessions/` (0 token cost)
-- Files in `docs/archive/` (0 token cost)
+## Deploy
+`.github/workflows/deploy.yml`: push to `main` (or manual dispatch) -> Node 20, `npm ci`, `npm run build` (`VITE_API_URL` from repo secrets), `aws s3 sync` to the `counselor.wellmindly.com` bucket
+(hashed `assets/` immutable for a year, HTML `no-cache`, `--delete` for the rest), then CloudFront invalidation `/*` on distribution `E2O2Y2QSB9CBIT`.
+It deploys via GitHub OIDC role `wellmindly-deploy-counselor` (`arn:aws:iam::483591406664:role/wellmindly-deploy-counselor`, region ap-south-1); the role trusts only this repo's `main` branch and can touch only that bucket and distribution, so the bucket and distribution id are hardcoded in the workflow. Infra lives in `wellmindly-infra` (`terraform/deploy_roles.tf`).
+A merge to `main` is a production deploy; there is no PR check workflow, so run `npm run build` and `npm run lint` yourself.
 
----
+## Env vars (build time, `import.meta.env`)
+- `VITE_API_URL`: backend base, `/api` is appended if missing. Falls back to `http://localhost:5000/api` in dev and `https://api.wellmindly.com/api` in a production build.
+- `VITE_GA_MEASUREMENT_ID`, `VITE_CLARITY_PROJECT_ID`: leave blank in dev. Anything `VITE_*` is public in the bundle; never put secrets here.
 
-## Quick Start Commands
-
-```bash
-# Add your common commands here
-```
-
----
-
-**Last Updated**: 2026-08-29
-**Optimized with**: [Claude Token Optimizer](https://github.com/nadimtuhin/claude-token-optimizer)
+## Gotchas
+- Port 5174 is hard-coded in the backend (`COUNSELOR_PORTAL_URL` default) for invite/setup links, hence `strictPort`. Do not change it without changing the backend.
+- Session times are UTC in the API; the UI shows the counselor's timezone. The join link only appears 10 minutes before start (client clock). Meeting links are generated by the backend (Jitsi room per session); the portal never builds them.
+- "Save Final Note" is irreversible (drafts can be edited). Be careful when testing against shared data.
+- Availability "unblock" of a multi-hour block uses `window.confirm` (the rest of the app uses in-page modals).
+- Modals on Sessions are not real dialogs (no focus trap, Escape does not close). Labels on Profile/Login are not associated with inputs.
+- Copy rules: do not use journey, wellness, mental health, resilience, transform, empower.
+- JWT lives in localStorage (7-day backend expiry). Do not log it or add it to URLs.
