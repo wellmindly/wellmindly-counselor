@@ -101,3 +101,23 @@ export const formatSessionTime = (iso: string, tz?: string | null): string => {
   if (isUtcZone(zone)) return `${day} · ${formatUtcClock(date)}`;
   return `${day} · ${formatZonedClock(date, zone)} (${formatUtcClock(date)})`;
 };
+
+/**
+ * A start/end pair for display, in the counselor's zone with the zone shown.
+ * Same local day: "Mon, Nov 30, 2026 · 5:30 AM GMT+5:30 (00:00 UTC) → 6:30 AM GMT+5:30 (01:00 UTC)".
+ * The end drops the date when it falls on the same day as the start.
+ */
+export const formatTimeRange = (startIso: string, endIso: string, tz?: string | null): string => {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Unknown time';
+  const zone = resolveTimeZone(tz);
+  const dayKey = (d: Date) => d.toLocaleDateString('en-US', { timeZone: zone });
+  const from = formatSessionTime(startIso, zone);
+  const to = dayKey(start) === dayKey(end)
+    ? isUtcZone(zone)
+      ? formatUtcClock(end)
+      : `${formatZonedClock(end, zone)} (${formatUtcClock(end)})`
+    : formatSessionTime(endIso, zone);
+  return `${from} → ${to}`;
+};

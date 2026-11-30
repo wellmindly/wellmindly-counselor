@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Shield, Cookie, X, SlidersHorizontal, ExternalLink } from 'lucide-react';
 import {
   getConsent,
@@ -7,15 +7,13 @@ import {
   rejectAllConsent,
   type ConsentRecord,
 } from '../lib/analytics';
+import { Modal } from './Modal';
 
 export function CookieConsentBanner() {
   const [, setConsent] = useState<ConsentRecord | null>(null);
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
-
-  const modalRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const existing = getConsent();
@@ -42,24 +40,6 @@ export function CookieConsentBanner() {
       window.removeEventListener('wellmindly_open_consent_preferences', handleOpenPreferences);
     };
   }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showModal) {
-        setShowModal(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    if (showModal) {
-      window.addEventListener('keydown', handleKeyDown);
-      modalRef.current?.focus();
-    }
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showModal]);
 
   const handleAcceptAll = () => {
     const rec = acceptAllConsent();
@@ -141,17 +121,12 @@ export function CookieConsentBanner() {
       )}
 
       {showModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="counselor-cookie-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+        <Modal
+          labelledBy="counselor-cookie-modal-title"
+          onClose={() => setShowModal(false)}
+          overlayClassName="bg-slate-900/60 backdrop-blur-sm"
+          panelClassName="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
         >
-          <div
-            ref={modalRef}
-            tabIndex={-1}
-            className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none"
-          >
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
                 <Shield className="h-5 w-5 text-indigo-600" />
@@ -234,8 +209,7 @@ export function CookieConsentBanner() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );

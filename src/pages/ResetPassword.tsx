@@ -180,10 +180,12 @@ export const ResetPassword: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">New Password</label>
+                <label htmlFor="reset-password" className="block text-sm font-medium text-slate-700 mb-1">New Password</label>
                 <div className="relative">
                   <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
                   <input
+                    id="reset-password"
+                    autoComplete="new-password"
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
@@ -203,10 +205,12 @@ export const ResetPassword: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+                <label htmlFor="reset-confirm-password" className="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
                 <div className="relative">
                   <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
                   <input
+                    id="reset-confirm-password"
+                    autoComplete="new-password"
                     type={showConfirmPassword ? 'text' : 'password'}
                     required
                     value={confirmPassword}

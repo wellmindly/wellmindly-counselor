@@ -98,10 +98,12 @@ export const Login: React.FC = () => {
 
             <form onSubmit={handleLoginSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
                 <div className="relative">
                   <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
                   <input
+                    id="login-email"
+                    autoComplete="email"
                     type="email"
                     required
                     value={email}
@@ -114,7 +116,7 @@ export const Login: React.FC = () => {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-sm font-medium text-slate-700">Password</label>
+                  <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">Password</label>
                   <button
                     type="button"
                     onClick={switchToForgotPassword}
@@ -126,6 +128,8 @@ export const Login: React.FC = () => {
                 <div className="relative">
                   <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
                   <input
+                    id="login-password"
+                    autoComplete="current-password"
                     type="password"
                     required
                     value={password}
@@ -211,10 +215,12 @@ export const Login: React.FC = () => {
 
                 <form onSubmit={handleForgotSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Counselor Email</label>
+                    <label htmlFor="forgot-email" className="block text-sm font-medium text-slate-700 mb-1">Counselor Email</label>
                     <div className="relative">
                       <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
                       <input
+                        id="forgot-email"
+                        autoComplete="email"
                         type="email"
                         required
                         value={forgotEmail}

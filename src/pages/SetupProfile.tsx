@@ -178,8 +178,10 @@ export const SetupProfile: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email (Invited)</label>
+            <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Email (Invited)</label>
             <input
+              id="setup-email"
+              autoComplete="email"
               type="text"
               disabled
               value={inviteData?.email || ''}
@@ -188,8 +190,9 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Set Password</label>
+            <label htmlFor="setup-password" className="block text-sm font-medium text-slate-700 mb-1">Set Password</label>
             <input
+              id="setup-password"
               type="password"
               required
               minLength={8}
@@ -206,8 +209,10 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Professional Credentials</label>
+            <label htmlFor="setup-credentials" className="block text-sm font-medium text-slate-700 mb-1">Professional Credentials</label>
             <input
+              id="setup-credentials"
+              autoComplete="organization-title"
               type="text"
               required
               value={credentials}
@@ -218,8 +223,9 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma separated)</label>
+            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma separated)</label>
             <input
+              id="setup-specializations"
               type="text"
               value={specializations}
               onChange={(e) => setSpecializations(e.target.value)}
@@ -229,9 +235,11 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Contact Phone</label>
+            <label htmlFor="setup-phone" className="block text-sm font-medium text-slate-700 mb-1">Contact Phone</label>
             <input
-              type="text"
+              id="setup-phone"
+              autoComplete="tel"
+              type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+1 555-0199"
@@ -240,8 +248,9 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Time Zone</label>
+            <label htmlFor="setup-timezone" className="block text-sm font-medium text-slate-700 mb-1">Time Zone</label>
             <select
+              id="setup-timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
@@ -255,10 +264,10 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
+            <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
               <Camera className="w-4 h-4 text-indigo-600" />
               <span>Profile Picture (Optional)</span>
-            </label>
+            </p>
 
             <div className="flex items-center space-x-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <div className="relative w-16 h-16 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0 shadow-inner">
@@ -313,8 +322,9 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Bio / Profile Overview</label>
+            <label htmlFor="setup-bio" className="block text-sm font-medium text-slate-700 mb-1">Bio / Profile Overview</label>
             <textarea
+              id="setup-bio"
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { Modal } from '../components/Modal';
 import { formatSessionTime, resolveTimeZone } from '../utils/time';
 import {
   Video,
@@ -567,15 +568,15 @@ export const Sessions: React.FC = () => {
 
       {/* Session Note Modal */}
       {activeSessionNote && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <Modal labelledBy="note-modal-title" onClose={closeNoteModal}>
+            <h3 id="note-modal-title" className="text-lg font-bold text-slate-900">
               {editingNote ? 'Continue Draft Note' : 'Add Session Note'} ({activeSessionNote.student?.firstName})
             </h3>
             <input
               type="text"
               value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
+              aria-label="Note title"
               placeholder="Note Title"
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -583,6 +584,7 @@ export const Sessions: React.FC = () => {
               rows={4}
               value={noteContent}
               onChange={(e) => setNoteContent(e.target.value)}
+              aria-label="Session note"
               placeholder="Write clinical observations, key topics discussed, recommendations..."
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -623,19 +625,12 @@ export const Sessions: React.FC = () => {
                 {savingNote ? 'Saving...' : editingNote ? 'Finalise Note' : 'Save Final Note'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Status change confirmation */}
       {statusAction && (
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="status-change-title"
-        >
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+        <Modal labelledBy="status-change-title" onClose={() => !updatingStatus && setStatusAction(null)}>
             <h3 id="status-change-title" className="text-lg font-bold text-slate-900">
               {STATUS_CHANGE_COPY[statusAction.status].title}
             </h3>
@@ -686,21 +681,20 @@ export const Sessions: React.FC = () => {
                 {updatingStatus ? 'Updating...' : STATUS_CHANGE_COPY[statusAction.status].confirm}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Direct Email Modal */}
       {activeMailStudent && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <Modal labelledBy="mail-modal-title" onClose={() => setActiveMailStudent(null)}>
+            <h3 id="mail-modal-title" className="text-lg font-bold text-slate-900">
               Email Student: {activeMailStudent.student?.firstName} {activeMailStudent.student?.lastName}
             </h3>
             <input
               type="text"
               value={mailSubject}
               onChange={(e) => setMailSubject(e.target.value)}
+              aria-label="Email subject"
               placeholder="Subject"
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -708,6 +702,7 @@ export const Sessions: React.FC = () => {
               rows={4}
               value={mailMessage}
               onChange={(e) => setMailMessage(e.target.value)}
+              aria-label="Email message"
               placeholder="Compose email message to student..."
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -726,20 +721,19 @@ export const Sessions: React.FC = () => {
                 {sendingMail ? 'Sending...' : 'Send Email'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Feedback Modal */}
       {activeFeedbackSession && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <Modal labelledBy="feedback-modal-title" onClose={() => setActiveFeedbackSession(null)}>
+            <h3 id="feedback-modal-title" className="text-lg font-bold text-slate-900">
               Post-Session Counselor Feedback
             </h3>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Student Engagement Rating (1-5 Stars)</label>
+              <label htmlFor="feedback-rating" className="block text-xs font-semibold text-slate-600 mb-1">Student Engagement Rating (1-5 Stars)</label>
               <select
+                id="feedback-rating"
                 value={feedbackRating}
                 onChange={(e) => setFeedbackRating(parseInt(e.target.value))}
                 className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
@@ -755,6 +749,7 @@ export const Sessions: React.FC = () => {
               rows={4}
               value={feedbackSummary}
               onChange={(e) => setFeedbackSummary(e.target.value)}
+              aria-label="Feedback summary"
               placeholder="Provide session summary feedback and evaluation..."
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -773,8 +768,7 @@ export const Sessions: React.FC = () => {
                 {submittingFeedback ? 'Submitting...' : 'Submit Feedback'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
