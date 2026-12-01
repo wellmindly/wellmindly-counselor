@@ -243,7 +243,7 @@ export function SessionRow({
           aria-controls={detailId}
           className="flex-1 min-w-0 min-h-11 py-1 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center gap-3"
         >
-          <span className={`w-[4.25rem] shrink-0 text-sm font-semibold tabular-nums ${cancelled ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+          <span className={`w-[4.75rem] whitespace-nowrap shrink-0 text-sm font-semibold tabular-nums ${cancelled ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
             {formatClock(session.startTime, timeZone)}
           </span>
           <span className="min-w-0 flex-1">

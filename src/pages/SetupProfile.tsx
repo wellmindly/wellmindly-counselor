@@ -154,7 +154,7 @@ export const SetupProfile: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Invitation Error</h1>
+          <h1 className="text-xl font-semibold text-slate-900 mb-2">Invitation Error</h1>
           <p className="text-slate-600 text-sm">{error}</p>
         </div>
       </div>
@@ -163,12 +163,12 @@ export const SetupProfile: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4 flex items-center justify-center">
-      <div className="max-w-xl w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
+      <div className="max-w-xl w-full bg-white rounded-2xl border border-slate-100 p-8">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-indigo-200">
+          <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
             <HeartHandshake className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Setup Counselor Profile</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Setup Counselor Profile</h1>
           <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Complete your profile setup below.</p>
         </div>
 
@@ -187,7 +187,7 @@ export const SetupProfile: React.FC = () => {
               type="text"
               disabled
               value={inviteData?.email || ''}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-500 text-base"
             />
           </div>
 
@@ -203,7 +203,7 @@ export const SetupProfile: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 8 characters"
               aria-describedby="setup-password-hint"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
             <p id="setup-password-hint" className="text-xs text-slate-500 mt-1">
               At least 8 characters.
@@ -220,7 +220,7 @@ export const SetupProfile: React.FC = () => {
               value={credentials}
               onChange={(e) => setCredentials(e.target.value)}
               placeholder="e.g. Licensed Clinical Social Worker (LCSW)"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
 
@@ -232,7 +232,7 @@ export const SetupProfile: React.FC = () => {
               value={specializations}
               onChange={(e) => setSpecializations(e.target.value)}
               placeholder="e.g. Anxiety, Stress Management, CBT"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
 
@@ -245,7 +245,7 @@ export const SetupProfile: React.FC = () => {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+1 555-0199"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
 
@@ -255,7 +255,7 @@ export const SetupProfile: React.FC = () => {
               id="setup-timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             >
               {timezoneOptionsFor(timezone).map((o) => (
                 <option key={o.value} value={o.value}>
@@ -275,7 +275,7 @@ export const SetupProfile: React.FC = () => {
             </p>
 
             <div className="flex items-center space-x-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-              <div className="relative w-16 h-16 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="relative w-16 h-16 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0">
                 {avatarUrl && !avatarLoadFailed ? (
                   <img
                     src={resolveAvatarUrl(avatarUrl)}
@@ -288,7 +288,7 @@ export const SetupProfile: React.FC = () => {
                 )}
                 {uploadingAvatar && (
                   <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
-                    <span className="text-[9px] text-white font-bold animate-pulse">Uploading...</span>
+                    <span className="text-2xs text-white font-semibold animate-pulse">Uploading...</span>
                   </div>
                 )}
               </div>
@@ -297,7 +297,7 @@ export const SetupProfile: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   <label
                     htmlFor="setup-avatar-upload"
-                    className="cursor-pointer min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1.5"
+                    className="cursor-pointer min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition-all flex items-center space-x-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
@@ -319,7 +319,7 @@ export const SetupProfile: React.FC = () => {
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-2xs text-slate-500">
                   JPG, PNG, WebP or GIF, up to 15 MB (resized automatically).
                 </p>
               </div>
@@ -334,14 +334,14 @@ export const SetupProfile: React.FC = () => {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Brief professional overview visible to students..."
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm disabled:opacity-50"
+            className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm disabled:opacity-50"
           >
             {submitting ? 'Setting up Profile...' : 'Complete Registration & Sign In'}
           </button>

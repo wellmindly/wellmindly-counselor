@@ -95,7 +95,7 @@ export function CookieConsentBanner() {
         >
           {/* Compact on phones: it used to cover half the screen and the Sign In
               button. The full wording is shown from the sm breakpoint up. */}
-          <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-md sm:p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur-md sm:p-5">
             <div className="flex flex-col gap-2 sm:gap-3 md:flex-row md:items-center md:justify-between md:gap-6">
               <div className="flex items-start gap-3.5">
                 <div className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 sm:flex">
@@ -150,12 +150,12 @@ export function CookieConsentBanner() {
           labelledBy="counselor-cookie-modal-title"
           onClose={() => setShowModal(false)}
           overlayClassName="bg-slate-900/60 backdrop-blur-sm"
-          panelClassName="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          panelClassName="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-lg"
         >
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
                 <Shield className="h-5 w-5 text-indigo-600" />
-                <h3 id="counselor-cookie-modal-title" className="text-base font-bold text-slate-900">
+                <h3 id="counselor-cookie-modal-title" className="text-base font-semibold text-slate-900">
                   Counselor Portal Privacy Choices
                 </h3>
               </div>
@@ -173,7 +173,7 @@ export function CookieConsentBanner() {
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-900">Strictly Necessary Cookies</span>
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-2xs font-bold text-emerald-800">
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-2xs font-semibold text-emerald-800">
                     Always Active
                   </span>
                 </div>
@@ -228,7 +228,7 @@ export function CookieConsentBanner() {
                 <button
                   type="button"
                   onClick={handleSavePreferences}
-                  className="min-h-11 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 cursor-pointer"
+                  className="min-h-11 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 cursor-pointer"
                 >
                   Save Choices
                 </button>

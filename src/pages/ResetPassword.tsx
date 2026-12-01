@@ -103,7 +103,7 @@ export const ResetPassword: React.FC = () => {
   if (verifying) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
-        <div className="text-center p-8 bg-white rounded-2xl shadow-xl border border-slate-100 max-w-md w-full">
+        <div className="text-center p-8 bg-white rounded-2xl border border-slate-100 max-w-md w-full">
           <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-700 font-medium">Verifying reset password link...</p>
         </div>
@@ -113,19 +113,19 @@ export const ResetPassword: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center font-sans text-slate-900">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transition-all">
+      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-100 p-8 transition-all">
         {tokenError ? (
           <div className="text-center py-4 space-y-4">
-            <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+            <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
               <AlertCircle className="w-8 h-8" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900">Link Invalid or Expired</h1>
+            <h1 className="text-xl font-semibold text-slate-900">Link Invalid or Expired</h1>
             <p className="text-slate-600 text-sm leading-relaxed">{tokenError}</p>
 
             <div className="pt-4">
               <Link
                 to="/login"
-                className="w-full inline-flex items-center justify-center py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm"
+                className="w-full inline-flex items-center justify-center py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm"
               >
                 Request a New Reset Link
               </Link>
@@ -133,10 +133,10 @@ export const ResetPassword: React.FC = () => {
           </div>
         ) : submitSuccess ? (
           <div className="text-center py-4 space-y-4">
-            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Password Reset Successful!</h1>
+            <h1 className="text-2xl font-semibold text-slate-900">Password Reset Successful!</h1>
             <p className="text-slate-600 text-sm leading-relaxed">
               Your password has been securely updated. You can now log into your counselor account with your new credentials.
             </p>
@@ -149,7 +149,7 @@ export const ResetPassword: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="w-full inline-flex items-center justify-center py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm cursor-pointer"
+                className="w-full inline-flex items-center justify-center py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm cursor-pointer"
               >
                 Sign In Now <ArrowRight className="w-4 h-4 ml-1.5" />
               </button>
@@ -158,10 +158,10 @@ export const ResetPassword: React.FC = () => {
         ) : (
           <>
             <div className="text-center mb-8">
-              <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-indigo-200">
+              <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
                 <KeyRound className="w-6 h-6" />
               </div>
-              <h1 className="text-2xl font-bold text-slate-900">Create New Password</h1>
+              <h1 className="text-2xl font-semibold text-slate-900">Create New Password</h1>
               <p className="text-slate-500 text-sm mt-1">
                 {counselorEmail ? (
                   <>
@@ -193,7 +193,7 @@ export const ResetPassword: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    className="w-full pl-11 pr-11 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                   />
                   <button
                     type="button"
@@ -218,7 +218,7 @@ export const ResetPassword: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
-                    className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    className="w-full pl-11 pr-11 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                   />
                   <button
                     type="button"
@@ -234,7 +234,7 @@ export const ResetPassword: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all disabled:opacity-50 text-sm cursor-pointer"
               >
                 {submitting ? 'Updating Password...' : 'Reset Password'}
               </button>

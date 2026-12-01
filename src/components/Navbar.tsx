@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { resolveAvatarUrl } from '../api';
-import { LayoutDashboard, Calendar, Video, Users, User, LogOut, HeartHandshake } from 'lucide-react';
+import { LayoutDashboard, Calendar, Video, Users, User, LogOut, HeartHandshake, ChevronDown } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, profile, logout } = useAuth();
   const location = useLocation();
   const [imgFailed, setImgFailed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const rawAvatarUrl = profile?.avatarUrl || user?.counselorProfile?.avatarUrl;
   const avatarUrl = resolveAvatarUrl(rawAvatarUrl);
@@ -15,6 +17,34 @@ export const Navbar: React.FC = () => {
   useEffect(() => {
     setImgFailed(false);
   }, [avatarUrl]);
+
+  // The account menu closes on a page change, an outside press or Escape.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        menuRef.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('touchstart', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('touchstart', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const fullName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim();
 
   // shortLabel feeds the phone tab row, where five full labels cannot fit.
   const navItems = [
@@ -26,87 +56,104 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
+    <header className="bg-white border-b border-ink-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Brand Logo */}
-          <Link to="/" className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md">
-              <HeartHandshake className="w-6 h-6" />
+        <div className="flex justify-between h-14 items-center gap-3">
+          {/* Brand */}
+          <Link to="/" className="flex items-center gap-2.5 min-h-11 rounded-lg">
+            <div className="w-9 h-9 rounded-xl bg-plum-50 border border-plum-100 flex items-center justify-center text-plum-600">
+              <HeartHandshake className="w-5 h-5" />
             </div>
-            <div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight">WellMindly</span>
-              <span className="block text-xs font-semibold text-indigo-600">Counselor Portal</span>
+            <div className="leading-tight">
+              <span className="block text-base font-semibold text-ink-900">WellMindly</span>
+              <span className="block text-2xs text-ink-600">Counselor Portal</span>
             </div>
           </Link>
 
-          {/* Nav Items */}
-          <nav className="hidden lg:flex space-x-1">
+          {/* Page navigation (desktop) */}
+          <nav className="hidden lg:flex gap-1" aria-label="Primary">
             {navItems.map((item) => {
-              const Icon = item.icon;
               const isActive = location.pathname === item.path;
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center min-h-11 px-3.5 rounded-xl text-sm transition-colors ${
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-plum-50 text-plum-700 font-semibold'
+                      : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 font-medium'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                  {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Profile and Logout. Cookie preferences moved to the page footer so Logout
-              no longer sits next to a second icon button. */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              to="/profile"
-              className="flex items-center space-x-3 group p-1 rounded-xl hover:bg-slate-50 transition-colors"
+          {/* One account menu: profile and logout. Cookie preferences live in the
+              page footer. */}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="Account menu"
+              className="flex items-center gap-2 min-h-11 pl-1 pr-2 rounded-xl hover:bg-ink-100 transition-colors cursor-pointer"
             >
               {avatarUrl && !imgFailed ? (
                 <img
                   src={avatarUrl}
-                  alt={`${user?.firstName} ${user?.lastName}`}
-                  className="w-10 h-10 rounded-full object-cover border border-indigo-200 shadow-sm group-hover:ring-2 group-hover:ring-indigo-500 transition-all shrink-0"
+                  alt=""
+                  className="w-9 h-9 rounded-full object-cover border border-plum-200 shrink-0"
                   onError={() => setImgFailed(true)}
                 />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center shadow-sm shrink-0">
+                <div className="w-9 h-9 rounded-full bg-plum-100 text-plum-700 font-semibold text-xs flex items-center justify-center shrink-0">
                   {user?.firstName?.[0] || 'C'}{user?.lastName?.[0] || ''}
                 </div>
               )}
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors">
-                  {user?.firstName} {user?.lastName}
-                </p>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                  ● Active
-                </span>
-              </div>
-            </Link>
-            <button
-              onClick={logout}
-              aria-label="Logout"
-              className="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-              title="Logout"
-            >
-              <LogOut className="w-5 h-5" />
+              <span className="hidden sm:block text-sm font-medium text-ink-800">{user?.firstName}</span>
+              <ChevronDown className={`w-4 h-4 text-ink-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                aria-label="Account"
+                className="absolute right-0 mt-1 w-60 rounded-2xl border border-ink-200 bg-white p-1.5 shadow-md"
+              >
+                <div className="px-3 py-2 border-b border-ink-100 mb-1">
+                  <p className="text-sm font-semibold text-ink-900 truncate">{fullName}</p>
+                  <p className="text-xs text-ink-600 truncate">{user?.email}</p>
+                </div>
+                <Link
+                  to="/profile"
+                  role="menuitem"
+                  className="flex items-center gap-2.5 min-h-11 px-3 rounded-xl text-sm text-ink-800 hover:bg-ink-100"
+                >
+                  <User className="w-4 h-4 text-ink-500" aria-hidden="true" />
+                  My Profile
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={logout}
+                  aria-label="Logout"
+                  className="w-full flex items-center gap-2.5 min-h-11 px-3 rounded-xl text-sm text-ink-800 hover:bg-coral-50 hover:text-coral-700 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 text-ink-500" aria-hidden="true" />
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Phone and tablet navigation. The desktop links above used to be the only
-          nav and were `hidden md:flex`: on a phone the only ways off the dashboard
-          were its two buttons (Student History had no entry point at all), and at
-          768-1023px the five long labels overflowed the header sideways. */}
-      <nav className="lg:hidden border-t border-slate-100 grid grid-cols-5" aria-label="Primary">
+      {/* Phone and tablet navigation: the desktop links are `hidden lg:flex`, so
+          below 1024px this row is the only way between pages. */}
+      <nav className="lg:hidden border-t border-ink-100 grid grid-cols-5" aria-label="Primary">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -115,11 +162,11 @@ export const Navbar: React.FC = () => {
               key={item.path}
               to={item.path}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-h-14 py-1.5 text-[11px] font-medium transition-colors ${
-                isActive ? 'text-indigo-700 font-semibold bg-indigo-50' : 'text-slate-500 hover:text-slate-900'
+              className={`flex flex-col items-center justify-center min-h-14 py-1.5 text-2xs font-medium transition-colors ${
+                isActive ? 'text-plum-700 font-semibold border-t-2 border-plum-500 -mt-px' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
-              <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+              <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-plum-600' : 'text-ink-500'}`} aria-hidden="true" />
               <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
             </Link>
           );

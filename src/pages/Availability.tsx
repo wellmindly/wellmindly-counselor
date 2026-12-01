@@ -326,7 +326,7 @@ export const Availability: React.FC = () => {
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               {error}
             </span>
-            <button onClick={() => setError(null)} aria-label="Dismiss" className="w-8 h-8 -mr-1 -mt-1 flex items-center justify-center text-rose-500 hover:text-rose-700">
+            <button onClick={() => setError(null)} aria-label="Dismiss" className="w-11 h-11 -mr-3 -mt-3 flex items-center justify-center text-rose-500 hover:text-rose-700">
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -345,7 +345,7 @@ export const Availability: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-500 mt-2" aria-hidden="true">
+          <div className="grid grid-cols-7 gap-1 text-center text-2xs font-semibold text-slate-500 mt-2" aria-hidden="true">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <span key={d}>{d}</span>)}
           </div>
           <div className="grid grid-cols-7 gap-1 mt-1">
@@ -381,7 +381,7 @@ export const Availability: React.FC = () => {
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500 mt-2 flex items-center gap-3">
+          <p className="text-2xs text-slate-500 mt-2 flex items-center gap-3">
             <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-500" aria-hidden="true" />Booked session</span>
             <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />Blocked hours</span>
           </p>
@@ -417,7 +417,7 @@ export const Availability: React.FC = () => {
                     : state === 'Blocked'
                     ? 'bg-rose-50 border-rose-200 text-rose-800'
                     : state === 'Past'
-                    ? 'bg-slate-50 border-slate-200 text-slate-400'
+                    ? 'bg-slate-50 border-slate-200 text-slate-500'
                     : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-800';
                 return (
                   <li key={slot.start}>
@@ -430,7 +430,7 @@ export const Availability: React.FC = () => {
                       className={`w-full min-h-14 px-3 py-2 rounded-xl border text-left flex flex-col justify-center disabled:cursor-not-allowed ${tone}`}
                     >
                       <span className="text-sm font-semibold tabular-nums">{time}</span>
-                      <span className="text-[11px] font-medium truncate">
+                      <span className="text-2xs font-medium truncate">
                         {state}{name ? ` · ${name}` : ''}
                       </span>
                     </button>
@@ -449,7 +449,7 @@ export const Availability: React.FC = () => {
                 <li key={exc.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center gap-2 text-xs text-slate-700">
                   <div className="min-w-0">
                     <strong className="text-slate-900">{exc.reason || 'Blocked window'}</strong>
-                    <span className="block text-slate-500 text-[11px] break-words">
+                    <span className="block text-slate-500 text-2xs break-words">
                       {formatTimeRange(exc.startDate, exc.endDate, timeZone)}
                     </span>
                   </div>
@@ -470,7 +470,7 @@ export const Availability: React.FC = () => {
 
       {pendingUnblock && (
         <Modal labelledBy="unblock-title" onClose={() => setPendingUnblock(null)}>
-          <h3 id="unblock-title" className="text-lg font-bold text-slate-900">
+          <h3 id="unblock-title" className="text-lg font-semibold text-slate-900">
             Remove this whole block?
           </h3>
           <p className="text-sm text-slate-600">
@@ -478,7 +478,7 @@ export const Availability: React.FC = () => {
             covers ({formatTimeRange(pendingUnblock.startDate, pendingUnblock.endDate, timeZone)}).
           </p>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setPendingUnblock(null)} className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold">
+            <button type="button" onClick={() => setPendingUnblock(null)} className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold">
               Keep Block
             </button>
             <button
@@ -488,7 +488,7 @@ export const Availability: React.FC = () => {
                 setPendingUnblock(null);
                 void removeException(target.id);
               }}
-              className="min-h-11 px-5 py-2 text-white rounded-xl text-xs font-bold shadow-md bg-rose-600 hover:bg-rose-700"
+              className="min-h-11 px-5 py-2 text-white rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700"
             >
               Remove Block
             </button>

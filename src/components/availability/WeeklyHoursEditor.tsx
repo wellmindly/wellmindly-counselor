@@ -75,7 +75,7 @@ export const WeeklyHoursEditor: React.FC<Props> = ({ week, onChange, disabled })
                           <option key={m} value={m}>{formatMinutes(m)}</option>
                         ))}
                       </select>
-                      <span className="text-slate-400 text-sm" aria-hidden="true">to</span>
+                      <span className="text-slate-500 text-sm" aria-hidden="true">to</span>
                       <label className="sr-only" htmlFor={`wh-${day}-${i}-end`}>{name} block {i + 1} until</label>
                       <select
                         id={`wh-${day}-${i}-end`}
