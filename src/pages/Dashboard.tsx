@@ -1,200 +1,192 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Video, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage } from '../api';
-import { formatSessionTime, resolveTimeZone } from '../utils/time';
-import { Video, Calendar, Users, ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import {
+  resolveTimeZone,
+  describeTimeZone,
+  formatClock,
+  formatSessionTime,
+  dayKeyInZone,
+  describeSessionTiming,
+  formatDayAndClock,
+} from '../utils/time';
 import { usePageTitle } from '../lib/usePageTitle';
+import { useNow } from '../lib/useNow';
+import { bucketOf, canJoin, endOf, isCancelled, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
+
+const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
+  const hour = Number(
+    new Date(nowMs).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).slice(0, 2)
+  );
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  // The name is missing when the profile has not loaded; a bare comma looked broken.
+  return firstName ? `${part}, ${firstName}` : part;
+};
+
+const studentName = (s: any) => `${s.student?.firstName || ''} ${s.student?.lastName || ''}`.trim() || 'Student';
+
+const card = 'bg-white rounded-2xl border border-slate-200';
 
 export const Dashboard: React.FC = () => {
   usePageTitle('Dashboard');
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const nowMs = useNow();
+  const timeZone = resolveTimeZone(user?.timezone);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setLoadError(null);
     api
       .get('/counselors/me/sessions')
       .then((res) => {
-        if (res.data.success) {
-          setSessions(res.data.data);
-        }
+        if (res.data.success) setSessions(res.data.data);
       })
       .catch((err) => {
         console.error('Failed to fetch sessions:', err);
-        // Without this the card fell through to "No upcoming sessions", which a
-        // counselor reads as a free day rather than a failed request.
-        setLoadError(apiErrorMessage(err, 'Could not load your sessions. Please refresh to try again.'));
+        // Without this the page read as a free day rather than a failed request.
+        setLoadError(apiErrorMessage(err, 'Could not load your sessions.'));
       })
       .finally(() => setLoading(false));
   }, []);
 
-  const now = new Date();
-  /* A session that has already started is precisely when the counselor needs the
-     link, so "upcoming" cannot mean `startTime > now`: that made a session vanish
-     from this dashboard the moment it began, and a counselor five minutes late to
-     their own appointment had nowhere left to find the room. The student portal
-     already treats a call as live from 10 minutes before the start until 30
-     minutes after the end (`booking/MySessionsList.tsx`), so mirror that window
-     here - both sides of the same call have to agree about when the room is open. */
-  const JOIN_OPENS_MS = 10 * 60 * 1000;
-  const JOIN_CLOSES_MS = 30 * 60 * 1000;
-  const endOf = (s: { startTime: string; endTime?: string | null }) =>
-    s.endTime ? new Date(s.endTime).getTime() : new Date(s.startTime).getTime() + 60 * 60 * 1000;
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  // PENDING and IN_PROGRESS are live bookings too (the Sessions page already lets
-  // the counselor join them); counting only CONFIRMED hid them from this list.
-  const UPCOMING_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'];
-  const timeZone = resolveTimeZone(user?.timezone);
-
-  const upcomingSessions = sessions
-    .filter((s) => UPCOMING_STATUSES.includes(s.status) && endOf(s) + JOIN_CLOSES_MS > now.getTime())
-    /* The endpoint returns newest first, which put a session two days out above
-       one happening right now. Soonest first is what this list is for. */
-    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-
-  const completedCount = sessions.filter((s) => s.status === 'COMPLETED').length;
+  const { next, today, needsNotes } = useMemo(() => {
+    const upcoming = sessions.filter((s) => bucketOf(s, nowMs) === 'upcoming').sort((a, b) => startOf(a) - startOf(b));
+    const nextSession = upcoming[0] || null;
+    const todayKey = dayKeyInZone(new Date(nowMs), timeZone);
+    const todays = sessions
+      .filter((s) => !isCancelled(s) && dayKeyInZone(s.startTime, timeZone) === todayKey && s.id !== nextSession?.id)
+      .sort((a, b) => startOf(a) - startOf(b));
+    const needs = sessions.filter((s) => bucketOf(s, nowMs) === 'needsNotes').sort((a, b) => startOf(b) - startOf(a));
+    return { next: nextSession, today: todays, needsNotes: needs };
+  }, [sessions, nowMs, timeZone]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Welcome Banner */}
-      <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 rounded-3xl p-8 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
-        <div>
-          <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-medium uppercase tracking-wider">
-            Counselor Dashboard
-          </span>
-          <h1 className="text-3xl font-extrabold tracking-tight mt-2">
-            Welcome back, {user?.firstName}!
-          </h1>
-          <p className="text-indigo-100 text-sm mt-1 max-w-xl">
-            You have <strong className="text-white">{upcomingSessions.length}</strong> upcoming session(s) scheduled. Times shown in <span className="underline">{timeZone}</span>{timeZone !== 'UTC' && ' (UTC alongside)'}
-          </p>
-        </div>
-        <Link
-          to="/availability"
-          className="px-5 py-3 bg-white text-indigo-700 hover:bg-indigo-50 rounded-2xl font-bold text-sm shadow-md transition-all flex items-center space-x-2 shrink-0"
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Manage Weekly Slots</span>
-        </Link>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-900">{greetingFor(nowMs, timeZone, user?.firstName)}</h1>
+        <p className="text-sm text-slate-500 mt-1">Times shown in {describeTimeZone(timeZone)}.</p>
       </div>
 
-      {/* Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <Video className="w-6 h-6" />
+      {loading ? (
+        <div className="space-y-6" aria-busy="true" aria-label="Loading your sessions">
+          <div className={`${card} p-5 space-y-4 animate-pulse`}>
+            <div className="h-4 w-20 rounded bg-slate-100" />
+            <div className="h-6 w-48 rounded bg-slate-100" />
+            <div className="h-4 w-40 rounded bg-slate-100" />
+            <div className="h-12 w-full sm:w-32 rounded-xl bg-slate-100" />
           </div>
-          <div>
-            <p className="text-slate-500 text-xs font-semibold uppercase">Upcoming Sessions</p>
-            <h3 className="text-2xl font-bold text-slate-900">{upcomingSessions.length}</h3>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-slate-500 text-xs font-semibold uppercase">Completed Sessions</p>
-            <h3 className="text-2xl font-bold text-slate-900">{completedCount}</h3>
+          <div className={`${card} p-5 space-y-3 animate-pulse`}>
+            <div className="h-4 w-16 rounded bg-slate-100" />
+            <div className="h-10 rounded bg-slate-100" />
+            <div className="h-10 rounded bg-slate-100" />
           </div>
         </div>
-
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-slate-500 text-xs font-semibold uppercase">Session Duration</p>
-            <h3 className="text-xl font-bold text-slate-900">1 Hour Fixed</h3>
-          </div>
+      ) : loadError ? (
+        <div role="alert" className={`${card} border-rose-200 p-6 text-center space-y-3`}>
+          <AlertCircle className="w-6 h-6 text-rose-500 mx-auto" aria-hidden="true" />
+          <p className="text-sm text-rose-700">{loadError}</p>
+          <p className="text-xs text-slate-500">Your sessions are not shown until this loads, so an empty page here does not mean a free day.</p>
+          <button
+            onClick={load}
+            className="min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl"
+          >
+            Retry
+          </button>
         </div>
-
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-slate-500 text-xs font-semibold uppercase">Status</p>
-            <h3 className="text-lg font-bold text-emerald-600 uppercase">{profile?.status || 'ACTIVE'}</h3>
-          </div>
-        </div>
-      </div>
-
-      {/* Upcoming Sessions List */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Upcoming Appointments</h2>
-            <p className="text-slate-500 text-xs mt-0.5">Direct video meeting links and student details</p>
-          </div>
-          <Link to="/sessions" className="text-indigo-600 text-sm font-semibold hover:underline flex items-center space-x-1 whitespace-nowrap shrink-0 min-h-11">
-            <span>View All</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="p-8 text-center text-slate-500 text-sm">Loading sessions...</div>
-        ) : loadError ? (
-          <div className="p-8 text-center text-rose-700 text-sm" role="alert">{loadError}</div>
-        ) : upcomingSessions.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
-            <Calendar className="w-12 h-12 mx-auto text-slate-300 mb-3" />
-            <p>No upcoming sessions scheduled right now.</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {upcomingSessions.slice(0, 5).map((session) => {
-              const start = new Date(session.startTime);
-              /* The same clock rule the student side uses. Ungated, this button
-                 offered a live-looking link to a session two days out, which only
-                 ever opens an empty Jitsi room - the counselor equivalent of the
-                 stale Join the student portal already stopped showing. */
-              const canJoin =
-                now.getTime() >= start.getTime() - JOIN_OPENS_MS &&
-                now.getTime() <= endOf(session) + JOIN_CLOSES_MS;
-              return (
-                <div key={session.id} className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 font-bold flex items-center justify-center text-sm">
-                      {session.student?.firstName?.[0]}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900">
-                        {session.student?.firstName} {session.student?.lastName}
-                      </h4>
-                      <p className="text-slate-500 text-xs flex items-center space-x-2 mt-0.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{formatSessionTime(session.startTime, timeZone)}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {canJoin ? (
-                    <a
-                      href={session.meetingLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center space-x-2"
-                    >
-                      <Video className="w-4 h-4" />
-                      <span>Launch Video Call</span>
-                    </a>
-                  ) : (
-                    <span className="px-4 py-2 text-slate-400 text-xs font-medium flex items-center space-x-2">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>Link opens 10 minutes before</span>
-                    </span>
-                  )}
+      ) : (
+        <>
+          <section aria-labelledby="next-up-title" className={`${card} p-5 sm:p-6`}>
+            <h2 id="next-up-title" className="text-xs font-semibold text-slate-500">Next up</h2>
+            {next ? (
+              <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xl font-semibold text-slate-900 truncate">{studentName(next)}</p>
+                  <p className="mt-1 text-sm text-slate-700">{formatSessionTime(next.startTime, timeZone)}</p>
+                  <p className="mt-0.5 text-sm font-medium text-indigo-700">
+                    {describeSessionTiming(startOf(next), endOf(next), nowMs)}
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                {canJoin(next, nowMs) ? (
+                  <a
+                    href={next.meetingLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-h-12 px-6 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                  >
+                    <Video className="w-5 h-5" aria-hidden="true" />
+                    Join<span className="sr-only"> session with {studentName(next)}</span>
+                  </a>
+                ) : (
+                  <p className="text-sm text-slate-500 shrink-0">
+                    Join opens at {formatClock(new Date(startOf(next) - JOIN_OPENS_MS), timeZone)}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-600">No upcoming sessions.</p>
+            )}
+          </section>
+
+          <section aria-labelledby="today-title" className={`${card} p-5 sm:p-6`}>
+            <h2 id="today-title" className="text-xs font-semibold text-slate-500">Today</h2>
+            {today.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-600">{next && dayKeyInZone(next.startTime, timeZone) === dayKeyInZone(new Date(nowMs), timeZone) ? 'Nothing else today.' : 'No sessions today.'}</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-100">
+                {today.map((s) => {
+                  const ended = nowMs >= endOf(s);
+                  return (
+                    <li key={s.id} className="flex items-center gap-3 min-h-11 py-2">
+                      <span className="w-[4.25rem] shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatClock(s.startTime, timeZone)}</span>
+                      <span className="flex-1 min-w-0 truncate text-sm text-slate-800">{studentName(s)}</span>
+                      <span className="text-xs text-slate-500 shrink-0">
+                        {ended ? (s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended') : describeSessionTiming(startOf(s), endOf(s), nowMs).replace('Starts ', '')}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {needsNotes.length > 0 && (
+            <section aria-labelledby="attention-title" className={`${card} p-5 sm:p-6`}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="attention-title" className="text-xs font-semibold text-slate-500">
+                  Needs attention
+                </h2>
+                <Link
+                  to="/sessions?tab=needs-notes"
+                  className="min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline"
+                >
+                  <span>View all {needsNotes.length}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <p className="text-sm text-slate-600">
+                {needsNotes.length === 1 ? '1 session ended without' : `${needsNotes.length} sessions ended without`} a status or a final note.
+              </p>
+              <ul className="mt-2 divide-y divide-slate-100">
+                {needsNotes.slice(0, 3).map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-3 min-h-11 py-2">
+                    <span className="min-w-0 truncate text-sm font-medium text-slate-800">{studentName(s)}</span>
+                    <span className="text-xs text-slate-500 shrink-0">{formatDayAndClock(s.startTime, timeZone, nowMs)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 };
