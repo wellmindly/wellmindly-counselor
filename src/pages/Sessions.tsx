@@ -1,61 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useLayoutEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/Modal';
-import { formatSessionTime, resolveTimeZone } from '../utils/time';
+import { SessionRow } from '../components/sessions/SessionRow';
+import { formatSessionTime, resolveTimeZone, dayKeyInZone, formatDayHeading, describeTimeZone } from '../utils/time';
 import { usePageTitle } from '../lib/usePageTitle';
-import {
-  Video,
-  FileText,
-  Mail,
-  Star,
-  Clock,
-  Search,
-  AlertCircle,
-  CheckCircle2,
-  X,
-  Ban,
-  UserX,
-  PencilLine,
-} from 'lucide-react';
-
-// Same window the dashboard and the student portal use: the room opens 10
-// minutes before the start and stays open until 30 minutes after the end.
-const JOIN_OPENS_MS = 10 * 60 * 1000;
-const JOIN_CLOSES_MS = 30 * 60 * 1000;
-const LIVE_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'];
-// Statuses for which a session took place (or was due to) and a counselor
-// evaluation makes sense. Cancelled/expired bookings never happened.
-const EVALUABLE_STATUSES = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW'];
-
-const STATUS_BADGE: Record<string, string> = {
-  PENDING: 'bg-amber-50 text-amber-800',
-  CONFIRMED: 'bg-indigo-50 text-indigo-700',
-  IN_PROGRESS: 'bg-indigo-50 text-indigo-700',
-  COMPLETED: 'bg-emerald-50 text-emerald-700',
-  NO_SHOW: 'bg-orange-50 text-orange-800',
-};
-
-/* Status changes a counselor may make, mirroring PATCH /me/sessions/:id/status:
-     CONFIRMED | IN_PROGRESS -> COMPLETED  (after the start time)
-     CONFIRMED               -> NO_SHOW    (after the start time)
-     PENDING | CONFIRMED     -> CANCELLED_BY_COUNSELOR (before the end time)
-   Offering only these keeps the buttons from promising something the API will
-   refuse with a 409. */
-type CounselorStatusChange = 'COMPLETED' | 'NO_SHOW' | 'CANCELLED_BY_COUNSELOR';
-
-const allowedStatusChanges = (
-  s: { status: string; startTime: string; endTime?: string | null },
-  nowMs: number
-): CounselorStatusChange[] => {
-  const started = nowMs >= new Date(s.startTime).getTime();
-  const ended = nowMs >= endOf(s);
-  const out: CounselorStatusChange[] = [];
-  if (started && ['CONFIRMED', 'IN_PROGRESS'].includes(s.status)) out.push('COMPLETED');
-  if (started && s.status === 'CONFIRMED') out.push('NO_SHOW');
-  if (!ended && ['PENDING', 'CONFIRMED'].includes(s.status)) out.push('CANCELLED_BY_COUNSELOR');
-  return out;
-};
+import { useNow } from '../lib/useNow';
+import { bucketOf, startOf } from '../utils/sessionState';
+import type { CounselorStatusChange, SessionBucket } from '../utils/sessionState';
+import { Search, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 const STATUS_CHANGE_COPY: Record<
   CounselorStatusChange,
@@ -85,8 +39,7 @@ const STATUS_CHANGE_COPY: Record<
   },
 };
 
-const endOf = (s: { startTime: string; endTime?: string | null }) =>
-  s.endTime ? new Date(s.endTime).getTime() : new Date(s.startTime).getTime() + 60 * 60 * 1000;
+const PAGE_SIZE = 15;
 
 export const Sessions: React.FC = () => {
   usePageTitle('Sessions');
@@ -195,7 +148,7 @@ export const Sessions: React.FC = () => {
         await api.post(`/counselors/me/sessions/${activeSessionNote.id}/notes`, body);
       }
       closeNoteModal();
-      setBannerMessage(asDraft ? 'Draft saved. You can finish it later from the session card.' : 'Session note finalised.');
+      setBannerMessage(asDraft ? 'Draft saved. You can finish it later from the session row.' : 'Session note finalised.');
       fetchSessions(true);
     } catch (err: any) {
       // Keep the modal open so the text isn't lost; show why it failed there.
@@ -286,287 +239,241 @@ export const Sessions: React.FC = () => {
     }
   };
 
-  const nowMs = Date.now();
-  const isUpcoming = (s: any) => LIVE_STATUSES.includes(s.status) && endOf(s) + JOIN_CLOSES_MS > nowMs;
+  const nowMs = useNow();
 
-  const filteredSessions = sessions
-    .filter((s) => {
+  const TABS: { id: SessionBucket; param: string; label: string; empty: string }[] = [
+    { id: 'upcoming', param: 'upcoming', label: 'Upcoming', empty: 'No upcoming sessions.' },
+    {
+      id: 'needsNotes',
+      param: 'needs-notes',
+      label: 'Needs notes',
+      empty: 'Nothing waiting. Ended sessions that still need a status or a final note show up here.',
+    },
+    { id: 'past', param: 'past', label: 'Past', empty: 'No past sessions yet.' },
+    { id: 'cancelled', param: 'cancelled', label: 'Cancelled', empty: 'No cancelled sessions.' },
+  ];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = TABS.find((t) => t.param === searchParams.get('tab')) || TABS[0];
+  const selectTab = (param: string) => {
+    setSearchParams(param === 'upcoming' ? {} : { tab: param }, { replace: true });
+    setVisible(PAGE_SIZE);
+  };
+  const [visible, setVisible] = useState(PAGE_SIZE);
+
+  // Day headers stick just under the (sticky) site header, whatever its height is.
+  const [navHeight, setNavHeight] = useState(65);
+  useLayoutEffect(() => {
+    const measure = () => setNavHeight(document.querySelector('header')?.getBoundingClientRect().height || 65);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  const { buckets, counts } = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const out: Record<SessionBucket, any[]> = { upcoming: [], needsNotes: [], past: [], cancelled: [] };
+    for (const s of sessions) {
       const name = `${s.student?.firstName || ''} ${s.student?.lastName || ''}`.toLowerCase();
-      return name.includes(search.toLowerCase());
-    })
-    /* The API returns newest first, which buried tomorrow's session under next
-       month's. Upcoming sessions come first, soonest at the top; the history
-       follows, most recent first. */
-    .sort((a, b) => {
-      const ua = isUpcoming(a);
-      const ub = isUpcoming(b);
-      if (ua !== ub) return ua ? -1 : 1;
-      const diff = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-      return ua ? diff : -diff;
-    });
+      if (q && !name.includes(q)) continue;
+      out[bucketOf(s, nowMs)].push(s);
+    }
+    // Upcoming reads soonest first; everything else most recent first.
+    out.upcoming.sort((a, b) => startOf(a) - startOf(b));
+    (['needsNotes', 'past', 'cancelled'] as SessionBucket[]).forEach((k) => out[k].sort((a, b) => startOf(b) - startOf(a)));
+    return {
+      buckets: out,
+      counts: {
+        upcoming: out.upcoming.length,
+        needsNotes: out.needsNotes.length,
+        past: out.past.length,
+        cancelled: out.cancelled.length,
+      } as Record<SessionBucket, number>,
+    };
+  }, [sessions, search, nowMs]);
+
+  const list = buckets[activeTab.id];
+  const shown = list.slice(0, visible);
+  const groups = useMemo(() => {
+    const out: { key: string; heading: string; items: any[] }[] = [];
+    for (const s of shown) {
+      const key = dayKeyInZone(s.startTime, timeZone);
+      const last = out[out.length - 1];
+      if (last && last.key === key) last.items.push(s);
+      else out.push({ key, heading: formatDayHeading(s.startTime, timeZone, nowMs), items: [s] });
+    }
+    return out;
+  }, [shown, timeZone, nowMs]);
+
+  const rowHandlers = {
+    onNote: openNewNote,
+    onDraft: openDraft,
+    onEmail: (session: any) => {
+      setActiveMailStudent(session);
+      setMailSubject(`Follow-up regarding your session`);
+      setMailMessage('');
+    },
+    onFeedback: (session: any) => {
+      setActiveFeedbackSession(session);
+      setFeedbackRating(5);
+      setFeedbackSummary('');
+    },
+    onStatus: openStatusAction,
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Counseling Sessions Hub</h1>
-          <p className="text-slate-500 text-sm mt-1">Manage scheduled calls, notes, direct student emails, and post-session evaluations</p>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-          <input
-            type="text"
-            placeholder="Search student..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-          />
-        </div>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold text-slate-900">Sessions</h1>
+        <p className="text-sm text-slate-500">
+          Times shown in {describeTimeZone(timeZone)}.{' '}
+          <Link to="/profile" className="text-indigo-700 hover:underline">
+            Change time zone
+          </Link>
+        </p>
+      </div>
+
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Search student"
+          aria-label="Search students"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setVisible(PAGE_SIZE);
+          }}
+          className="w-full min-h-11 pl-10 pr-4 bg-white rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+        />
+      </div>
+
+      <div role="tablist" aria-label="Session groups" className="grid grid-cols-4 sm:flex sm:gap-2 border-b border-slate-200">
+        {TABS.map((t) => {
+          const selected = t.id === activeTab.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              id={`tab-${t.param}`}
+              aria-selected={selected}
+              aria-controls="sessions-panel"
+              tabIndex={selected ? 0 : -1}
+              onClick={() => selectTab(t.param)}
+              onKeyDown={(e) => {
+                const i = TABS.indexOf(t);
+                const next = e.key === 'ArrowRight' ? TABS[(i + 1) % TABS.length] : e.key === 'ArrowLeft' ? TABS[(i - 1 + TABS.length) % TABS.length] : null;
+                if (next) {
+                  e.preventDefault();
+                  selectTab(next.param);
+                  document.getElementById(`tab-${next.param}`)?.focus();
+                }
+              }}
+              className={`min-h-11 px-1 sm:px-3 py-1 -mb-px border-b-2 text-sm font-medium whitespace-nowrap flex flex-col sm:flex-row items-center justify-center sm:gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-lg ${
+                selected ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {t.label}
+              {!loading && !loadError && (
+                <span
+                  className={`inline-block min-w-5 rounded-full px-1.5 text-xs tabular-nums text-center ${
+                    t.id === 'needsNotes' && counts.needsNotes > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {counts[t.id]}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {bannerMessage && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
+        <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
             <span>{bannerMessage}</span>
           </div>
-          <button onClick={() => setBannerMessage(null)} className="text-emerald-600 hover:text-emerald-800">
+          <button onClick={() => setBannerMessage(null)} aria-label="Dismiss message" className="w-11 h-11 -m-2 flex items-center justify-center text-emerald-600 hover:text-emerald-800">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {bannerError && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
             <span>{bannerError}</span>
           </div>
-          <button onClick={() => setBannerError(null)} className="text-rose-500 hover:text-rose-700">
+          <button onClick={() => setBannerError(null)} aria-label="Dismiss error" className="w-11 h-11 -m-2 flex items-center justify-center text-rose-500 hover:text-rose-700">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {loading ? (
-        <div className="p-12 text-center text-slate-500 text-sm">Loading sessions...</div>
-      ) : loadError ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-rose-200 text-sm space-y-3" role="alert">
-          <p className="text-rose-700">{loadError}</p>
-          <button
-            onClick={() => fetchSessions()}
-            className="min-h-11 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl"
-          >
-            Retry
-          </button>
-        </div>
-      ) : filteredSessions.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 text-sm">
-          No sessions found matching criteria.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredSessions.map((session) => {
-            const startMs = new Date(session.startTime).getTime();
-            // A room is only worth opening for a session that is still going to
-            // happen. The button used to render for every card, so a counselor
-            // could "join" a session that completed last week, or was a no-show,
-            // or was cancelled. `meetingLink` is non-nullable in the schema, but
-            // it is still checked so a missing one degrades to a disabled label
-            // rather than an anchor that reloads the page.
-            // The clock gate matches the dashboard: without it this page offered a
-            // live-looking link to a session days away that only opened an empty room.
-            const isLive = LIVE_STATUSES.includes(session.status);
-            const joinWindowOpen =
-              nowMs >= startMs - JOIN_OPENS_MS && nowMs <= endOf(session) + JOIN_CLOSES_MS;
-            const canJoin = Boolean(session.meetingLink) && isLive && joinWindowOpen;
-            const joinNotYet = Boolean(session.meetingLink) && isLive && nowMs < startMs - JOIN_OPENS_MS;
-            // Evaluations are post-session and the API accepts one per session (a
-            // second gets 409). The button used to be live on future and cancelled
-            // sessions, and after feedback was already in.
-            const feedbackSubmitted = Boolean(session.counselorFeedback);
-            const canGiveFeedback =
-              !feedbackSubmitted && EVALUABLE_STATUSES.includes(session.status) && nowMs >= startMs;
-            const feedbackLabel = feedbackSubmitted
-              ? 'Feedback Sent'
-              : nowMs < startMs && EVALUABLE_STATUSES.includes(session.status)
-              ? 'Feedback After Call'
-              : 'Feedback';
-            const notesByDate = [...(session.notes || [])]
-              .filter((n: any) => !n.deletedAt)
-              .sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-            const finalNotes = notesByDate.filter((n: any) => !n.isDraft);
-            const draftNotes = notesByDate.filter((n: any) => n.isDraft);
-            const latestNote = finalNotes[finalNotes.length - 1];
-            const statusChanges = allowedStatusChanges(session, nowMs);
-
-            return (
-              <div key={session.id} className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm flex flex-col justify-between space-y-6">
-                <div>
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="flex items-center space-x-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-base">
-                        {session.student?.firstName?.[0]}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-slate-900 text-lg truncate">
-                          {session.student?.firstName} {session.student?.lastName}
-                        </h3>
-                        <p className="text-slate-500 text-xs truncate">{session.student?.email}</p>
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-2xl text-[10px] sm:text-xs leading-tight text-center font-semibold uppercase tracking-wider max-w-[7.5rem] lg:max-w-none shrink-0 ${
-                        STATUS_BADGE[session.status] || 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
-                      {String(session.status).replace(/_/g, ' ')}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 p-3 bg-slate-50 rounded-xl flex items-center space-x-2 text-slate-600 text-xs">
-                    <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Scheduled: <strong>{formatSessionTime(session.startTime, timeZone)}</strong></span>
-                  </div>
-
-                  {latestNote && (
-                    <div className="mt-3 p-3 bg-amber-50/60 rounded-xl border border-amber-100 text-xs text-amber-900">
-                      <p className="font-bold flex items-center space-x-1">
-                        <FileText className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Latest Note ({finalNotes.length})</span>
-                      </p>
-                      <p className="mt-1 line-clamp-2 break-words">{latestNote.content}</p>
-                    </div>
-                  )}
-
-                  {draftNotes.length > 0 && (
-                    <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-xs text-slate-700 space-y-2">
-                      <p className="font-bold flex items-center space-x-1">
-                        <PencilLine className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Draft Notes ({draftNotes.length})</span>
-                      </p>
-                      {draftNotes.map((note: any) => (
-                        <div key={note.id} className="flex items-center justify-between gap-2">
-                          <span className="truncate min-w-0">{note.title || 'Untitled draft'}</span>
-                          <button
-                            onClick={() => openDraft(session, note)}
-                            className="min-h-11 px-3 shrink-0 text-indigo-700 font-semibold hover:underline"
-                          >
-                            Continue
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Actions Toolbar */}
-                <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-2">
-                  {canJoin ? (
-                    <a
-                      href={session.meetingLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="min-h-11 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-1.5"
-                    >
-                      <Video className="w-3.5 h-3.5" />
-                      <span>Join Meeting</span>
-                    </a>
-                  ) : (
-                    <span
-                      className="min-h-11 px-3 py-2 bg-slate-50 text-slate-500 font-semibold text-xs rounded-xl border border-slate-200 flex items-center justify-center space-x-1.5 text-center"
-                      title={joinNotYet ? 'The link opens 10 minutes before the session' : 'This session is not joinable'}
-                    >
-                      <Video className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {!session.meetingLink
-                          ? 'No Meeting Link'
-                          : joinNotYet
-                          ? 'Opens 10 min before'
-                          : isLive
-                          ? 'Call Ended'
-                          : 'Not Joinable'}
-                      </span>
-                    </span>
-                  )}
-
-                  <button
-                    onClick={() => openNewNote(session)}
-                    className="min-h-11 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Add Note</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setActiveMailStudent(session);
-                      setMailSubject(`Follow-up regarding your session`);
-                      setMailMessage('');
-                    }}
-                    className="min-h-11 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Email Student</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setActiveFeedbackSession(session);
-                      setFeedbackRating(5);
-                      setFeedbackSummary('');
-                    }}
-                    disabled={!canGiveFeedback}
-                    title={
-                      feedbackSubmitted
-                        ? 'You have already submitted feedback for this session'
-                        : !canGiveFeedback
-                        ? 'Feedback opens once the session has started'
-                        : undefined
-                    }
-                    className="min-h-11 px-3 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
-                  >
-                    {feedbackSubmitted ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Star className={`w-3.5 h-3.5 ${canGiveFeedback ? 'text-purple-600' : 'text-slate-400'}`} />
-                    )}
-                    <span>{feedbackLabel}</span>
-                  </button>
-
-                  {statusChanges.includes('COMPLETED') && (
-                    <button
-                      onClick={() => openStatusAction(session, 'COMPLETED')}
-                      className="min-h-11 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{STATUS_CHANGE_COPY.COMPLETED.button}</span>
-                    </button>
-                  )}
-                  {statusChanges.includes('NO_SHOW') && (
-                    <button
-                      onClick={() => openStatusAction(session, 'NO_SHOW')}
-                      className="min-h-11 px-3 py-2 bg-orange-50 hover:bg-orange-100 text-orange-800 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5"
-                    >
-                      <UserX className="w-3.5 h-3.5" />
-                      <span>{STATUS_CHANGE_COPY.NO_SHOW.button}</span>
-                    </button>
-                  )}
-                  {statusChanges.includes('CANCELLED_BY_COUNSELOR') && (
-                    <button
-                      onClick={() => openStatusAction(session, 'CANCELLED_BY_COUNSELOR')}
-                      className="min-h-11 px-3 py-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5"
-                    >
-                      <Ban className="w-3.5 h-3.5" />
-                      <span>{STATUS_CHANGE_COPY.CANCELLED_BY_COUNSELOR.button}</span>
-                    </button>
-                  )}
-                </div>
+      <div role="tabpanel" id="sessions-panel" aria-labelledby={`tab-${activeTab.param}`} className="space-y-5">
+        {loading ? (
+          <div className="space-y-2" aria-busy="true" aria-label="Loading sessions">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-16 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            ))}
+          </div>
+        ) : loadError ? (
+          <div className="p-8 text-center bg-white rounded-2xl border border-rose-200 text-sm space-y-3" role="alert">
+            <p className="text-rose-700">{loadError}</p>
+            <button
+              onClick={() => fetchSessions()}
+              className="min-h-11 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl"
+            >
+              Retry
+            </button>
+          </div>
+        ) : list.length === 0 ? (
+          <div className="p-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 text-sm space-y-2">
+            <p>{search.trim() ? `No ${activeTab.label.toLowerCase()} sessions match "${search.trim()}".` : activeTab.empty}</p>
+            {search.trim() && (
+              <button onClick={() => setSearch('')} className="min-h-11 px-3 text-indigo-700 font-semibold hover:underline">
+                Clear search
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {groups.map((g) => (
+              <section key={g.key} aria-label={g.heading}>
+                <h2
+                  className="sticky z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-slate-50/95 backdrop-blur text-xs font-semibold text-slate-500"
+                  style={{ top: navHeight }}
+                >
+                  {g.heading}
+                </h2>
+                <ul className="mt-1 bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+                  {g.items.map((session) => (
+                    <SessionRow
+                      key={session.id}
+                      session={session}
+                      nowMs={nowMs}
+                      timeZone={timeZone}
+                      bucket={activeTab.id}
+                      {...rowHandlers}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {list.length > shown.length && (
+              <div className="text-center">
+                <button
+                  onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                  className="min-h-11 px-5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Show more ({list.length - shown.length} more)
+                </button>
               </div>
-            );
-          })}
-        </div>
-      )}
+            )}
+          </>
+        )}
+      </div>
 
       {/* Session Note Modal */}
       {activeSessionNote && (

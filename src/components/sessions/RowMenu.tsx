@@ -1,0 +1,159 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+
+export interface RowMenuItem {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  /** Opens a link (the meeting room) instead of running a handler. */
+  href?: string;
+  onSelect?: () => void;
+  danger?: boolean;
+  /** Draws a divider above the item, used to set Cancel apart. */
+  separated?: boolean;
+}
+
+interface RowMenuProps {
+  /** Accessible name for the trigger, e.g. "More actions for Eva Green". */
+  label: string;
+  items: RowMenuItem[];
+}
+
+const ITEM_HEIGHT = 44;
+
+/**
+ * The "..." overflow menu on a session row. Keyboard: Enter/Space/ArrowDown open,
+ * arrows/Home/End move, Escape closes and returns focus to the trigger.
+ * It opens upward when there is no room below.
+ */
+export function RowMenu({ label, items }: RowMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  const toggle = () => {
+    if (!open && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const needed = items.length * ITEM_HEIGHT + 16;
+      setUp(window.innerHeight - rect.bottom < needed && rect.top > needed);
+    }
+    setOpen((o) => !o);
+  };
+
+  const close = (returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) triggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    first?.focus();
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    const nodes = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
+    const i = nodes.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      nodes[(i + 1) % nodes.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      nodes[(i - 1 + nodes.length) % nodes.length]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      nodes[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      nodes[nodes.length - 1]?.focus();
+    }
+  };
+
+  if (items.length === 0) return null;
+
+  const itemClass = (item: RowMenuItem) =>
+    `flex w-full items-center gap-2.5 min-h-11 px-3.5 text-left text-sm focus:outline-none focus-visible:bg-slate-100 ${
+      item.danger ? 'text-rose-700 hover:bg-rose-50 focus-visible:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'
+    } ${item.separated ? 'border-t border-slate-100' : ''}`;
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' && !open) {
+            e.preventDefault();
+            toggle();
+          }
+        }}
+        className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      >
+        <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKeyDown}
+          className={`absolute right-0 z-30 w-56 rounded-2xl border border-slate-200 bg-white py-1 shadow-lg ${
+            up ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
+        >
+          {items.map((item) =>
+            item.href ? (
+              <a
+                key={item.key}
+                role="menuitem"
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setOpen(false)}
+                className={itemClass(item)}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </a>
+            ) : (
+              <button
+                key={item.key}
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  // Hand focus back to the trigger first so a dialog opened by the
+                  // item can return focus to it on close.
+                  close(true);
+                  item.onSelect?.();
+                }}
+                className={itemClass(item)}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
