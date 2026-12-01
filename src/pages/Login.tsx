@@ -80,15 +80,15 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-100 p-8 transition-all">
+      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-100 p-8 [@media(max-height:699px)]:p-5 transition-all">
         {mode === 'login' ? (
           <>
-            <div className="text-center mb-8">
-              <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
+            <div className="text-center mb-8 [@media(max-height:699px)]:mb-4">
+              <div className="w-12 h-12 [@media(max-height:699px)]:hidden bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
                 <HeartHandshake className="w-7 h-7" />
               </div>
               <h1 className="text-2xl font-semibold text-slate-900">Counselor Portal</h1>
-              <p className="text-slate-500 text-sm mt-1">Log in to manage your appointments and sessions</p>
+              <p className="text-slate-500 text-sm mt-1 [@media(max-height:699px)]:hidden">Log in to manage your appointments and sessions</p>
             </div>
 
             {error && (
@@ -98,7 +98,7 @@ export const Login: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleLoginSubmit} className="space-y-5">
+            <form onSubmit={handleLoginSubmit} className="space-y-5 [@media(max-height:699px)]:space-y-3">
               <div>
                 <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
                 <div className="relative">
