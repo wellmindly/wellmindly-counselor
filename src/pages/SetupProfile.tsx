@@ -151,7 +151,7 @@ export const SetupProfile: React.FC = () => {
 
   if (error && !inviteData) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
           <h1 className="text-xl font-bold text-slate-900 mb-2">Invitation Error</h1>
