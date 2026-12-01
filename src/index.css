@@ -114,8 +114,8 @@
   --color-amber-400: var(--color-gold-400);
   --color-amber-800: var(--color-gold-800);
   --color-orange-50: var(--color-gold-50);
-  --color-orange-600: var(--color-gold-700);
-  --color-orange-700: var(--color-gold-700);
+  --color-orange-600: var(--color-gold-800);
+  --color-orange-700: var(--color-gold-900);
   --color-orange-800: var(--color-gold-800);
 
   --color-rose-50: var(--color-coral-50);
