@@ -12,8 +12,10 @@ import {
 } from '../utils/imageCompressor';
 import { detectBrowserTimeZone, timezoneOptionsFor } from '../utils/time';
 import { HeartHandshake, AlertCircle, Camera, Upload, User as UserIcon } from 'lucide-react';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const SetupProfile: React.FC = () => {
+  usePageTitle('Set up your profile');
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const navigate = useNavigate();
@@ -152,7 +154,7 @@ export const SetupProfile: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Invitation Error</h2>
+          <h1 className="text-xl font-bold text-slate-900 mb-2">Invitation Error</h1>
           <p className="text-slate-600 text-sm">{error}</p>
         </div>
       </div>

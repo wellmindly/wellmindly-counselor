@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api';
 import { Lock, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, ArrowRight } from 'lucide-react';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const ResetPassword: React.FC = () => {
+  usePageTitle('Reset password');
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const emailParam = searchParams.get('email');
@@ -117,7 +119,7 @@ export const ResetPassword: React.FC = () => {
             <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
               <AlertCircle className="w-8 h-8" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Link Invalid or Expired</h2>
+            <h1 className="text-xl font-bold text-slate-900">Link Invalid or Expired</h1>
             <p className="text-slate-600 text-sm leading-relaxed">{tokenError}</p>
 
             <div className="pt-4">
@@ -134,7 +136,7 @@ export const ResetPassword: React.FC = () => {
             <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900">Password Reset Successful!</h2>
+            <h1 className="text-2xl font-bold text-slate-900">Password Reset Successful!</h1>
             <p className="text-slate-600 text-sm leading-relaxed">
               Your password has been securely updated. You can now log into your counselor account with your new credentials.
             </p>

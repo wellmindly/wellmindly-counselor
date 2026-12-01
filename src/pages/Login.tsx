@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage } from '../api';
 import { Lock, Mail, HeartHandshake, AlertCircle, ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const Login: React.FC = () => {
+  usePageTitle('Sign in');
   const [mode, setMode] = useState<'login' | 'forgot-password'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -167,7 +169,7 @@ export const Login: React.FC = () => {
                 <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-900">Reset Link Sent</h2>
+                <h1 className="text-xl font-bold text-slate-900">Reset Link Sent</h1>
                 <p className="text-slate-600 text-sm leading-relaxed">
                   We have sent a password reset link to <strong className="text-slate-800">{forgotEmail}</strong> if it is registered in our system.
                 </p>
@@ -200,7 +202,7 @@ export const Login: React.FC = () => {
                   <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                     <KeyRound className="w-6 h-6" />
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900">Forgot Password</h2>
+                  <h1 className="text-xl font-bold text-slate-900">Forgot Password</h1>
                   <p className="text-slate-500 text-sm mt-1">
                     Enter your counselor email address to receive a secure password reset link.
                   </p>

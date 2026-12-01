@@ -3,6 +3,7 @@ import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/Modal';
 import { formatSessionTime, resolveTimeZone } from '../utils/time';
+import { usePageTitle } from '../lib/usePageTitle';
 import {
   Video,
   FileText,
@@ -88,6 +89,7 @@ const endOf = (s: { startTime: string; endTime?: string | null }) =>
   s.endTime ? new Date(s.endTime).getTime() : new Date(s.startTime).getTime() + 60 * 60 * 1000;
 
 export const Sessions: React.FC = () => {
+  usePageTitle('Sessions');
   const { user } = useAuth();
   const timeZone = resolveTimeZone(user?.timezone);
   const [sessions, setSessions] = useState<any[]>([]);
