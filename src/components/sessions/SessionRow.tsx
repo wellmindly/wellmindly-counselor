@@ -10,6 +10,7 @@ import {
   PencilLine,
   ChevronDown,
   MessageSquareText,
+  Flag,
 } from 'lucide-react';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';
@@ -63,6 +64,7 @@ export interface SessionRowHandlers {
   onEmail: (session: any) => void;
   onFeedback: (session: any) => void;
   onStatus: (session: any, status: CounselorStatusChange) => void;
+  onFlag: (session: any) => void;
 }
 
 interface SessionRowProps extends SessionRowHandlers {
@@ -89,6 +91,7 @@ export function SessionRow({
   onEmail,
   onFeedback,
   onStatus,
+  onFlag,
 }: SessionRowProps) {
   const [expanded, setExpanded] = useState(false);
   const name = `${session.student?.firstName || ''} ${session.student?.lastName || ''}`.trim() || 'Student';
@@ -190,6 +193,13 @@ export function SessionRow({
         onSelect: () => onStatus(session, 'NO_SHOW'),
       });
     }
+    menu.push({
+      key: 'flag',
+      label: 'Flag for urgent follow-up',
+      icon: <Flag className="w-4 h-4 text-rose-500" aria-hidden="true" />,
+      onSelect: () => onFlag(session),
+      separated: true,
+    });
     if (changes.includes('CANCELLED_BY_COUNSELOR')) {
       menu.push({
         key: 'cancel',

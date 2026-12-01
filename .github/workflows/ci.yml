@@ -32,3 +32,11 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Setup Node for tests (built-in TypeScript stripping)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: npm test

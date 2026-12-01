@@ -9,6 +9,7 @@ import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
 import { bucketOf, startOf } from '../utils/sessionState';
 import type { CounselorStatusChange, SessionBucket } from '../utils/sessionState';
+import { readFlagRiskResponse } from '../utils/riskFlag';
 import { Search, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 const STATUS_CHANGE_COPY: Record<
@@ -74,6 +75,12 @@ export const Sessions: React.FC = () => {
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
   const [feedbackSummary, setFeedbackSummary] = useState('');
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
+
+  // Flag for urgent follow-up (POST /me/sessions/:id/flag-risk)
+  const [flagSession, setFlagSession] = useState<any | null>(null);
+  const [flagNote, setFlagNote] = useState('');
+  const [flagging, setFlagging] = useState(false);
+  const [flagError, setFlagError] = useState<string | null>(null);
 
   // Success and Error banner state
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
@@ -221,25 +228,65 @@ export const Sessions: React.FC = () => {
 
   const handleSubmitFeedback = async () => {
     if (!activeFeedbackSession) return;
+    const session = activeFeedbackSession;
     setSubmittingFeedback(true);
     setBannerMessage(null);
     setBannerError(null);
     try {
-      await api.post(`/counselors/me/sessions/${activeFeedbackSession.id}/feedback`, {
+      await api.post(`/counselors/me/sessions/${session.id}/feedback`, {
         rating: feedbackRating,
         summaryNote: feedbackSummary,
       });
       setActiveFeedbackSession(null);
-      setBannerMessage(
-        feedbackRating === 1
-          ? 'Engagement note saved. This did not alert anyone: if a student may be at risk, follow your safeguarding procedure now.'
-          : 'Engagement note saved.'
-      );
+      if (feedbackRating === 1) {
+        /* The backend flags a 1-star rating to the Wellmindly team on its own.
+           Asking flag-risk as well confirms it: it answers alreadyFlagged:true
+           when that automatic flag exists (the backend dedupes), or records one
+           if the automatic flag failed. Only a confirmed flag says "alerted". */
+        let alerted = false;
+        try {
+          alerted = readFlagRiskResponse((await api.post(`/counselors/me/sessions/${session.id}/flag-risk`, {})).data).alerted;
+        } catch {
+          alerted = false;
+        }
+        if (alerted) {
+          setBannerMessage('Engagement note saved. The Wellmindly team has been alerted and will follow up. If a student may be at risk, follow your safeguarding procedure now.');
+        } else {
+          setBannerError('Engagement note saved, but we could not confirm the Wellmindly team was alerted. Follow your safeguarding procedure now, then use "Flag for urgent follow-up" on the session.');
+        }
+      } else {
+        setBannerMessage('Engagement note saved.');
+      }
       fetchSessions();
     } catch (err: any) {
       setBannerError(apiErrorMessage(err, 'Could not save the engagement note.'));
     } finally {
       setSubmittingFeedback(false);
+    }
+  };
+
+  const handleFlag = async () => {
+    if (!flagSession) return;
+    setFlagging(true);
+    setFlagError(null);
+    setBannerMessage(null);
+    setBannerError(null);
+    try {
+      const note = flagNote.trim();
+      const res = await api.post(`/counselors/me/sessions/${flagSession.id}/flag-risk`, note ? { note } : {});
+      const outcome = readFlagRiskResponse(res.data);
+      setFlagSession(null);
+      if (!outcome.alerted) {
+        setBannerError('We could not confirm the flag was recorded. Follow your safeguarding procedure now and try again.');
+      } else if (outcome.emailUnconfirmed) {
+        setBannerError('Flag recorded, but the email to the Wellmindly team could not be confirmed. Follow your safeguarding procedure now.');
+      } else {
+        setBannerMessage('The Wellmindly team has been alerted and will follow up. If a student may be at risk, follow your safeguarding procedure now.');
+      }
+    } catch (err: any) {
+      setFlagError(apiErrorMessage(err, 'Could not flag this session. Follow your safeguarding procedure now and try again.'));
+    } finally {
+      setFlagging(false);
     }
   };
 
@@ -322,6 +369,11 @@ export const Sessions: React.FC = () => {
       setFeedbackSummary('');
     },
     onStatus: openStatusAction,
+    onFlag: (session: any) => {
+      setFlagSession(session);
+      setFlagNote('');
+      setFlagError(null);
+    },
   };
 
   return (
@@ -637,6 +689,56 @@ export const Sessions: React.FC = () => {
         </Modal>
       )}
 
+      {/* Flag for urgent follow-up */}
+      {flagSession && (
+        <Modal labelledBy="flag-modal-title" onClose={() => !flagging && setFlagSession(null)}>
+            <h3 id="flag-modal-title" className="text-lg font-bold text-slate-900">
+              Flag for urgent follow-up ({flagSession.student?.firstName})
+            </h3>
+            <p className="text-sm text-slate-600">
+              This alerts the Wellmindly team, who will follow up. The email to the team carries the session id only, not the student's name or your note; they open the admin console for those.
+            </p>
+            <p className="text-sm font-semibold text-rose-800">
+              If a student may be at risk, follow your safeguarding procedure now. Crisis helplines:{' '}
+              <a href="https://wellmindly.com/crisis" target="_blank" rel="noreferrer" className="underline">
+                wellmindly.com/crisis
+              </a>
+            </p>
+            <div>
+              <label htmlFor="flag-note" className="block text-xs font-semibold text-slate-600 mb-1">
+                Note for the team (optional)
+              </label>
+              <textarea
+                id="flag-note"
+                rows={3}
+                maxLength={1000}
+                value={flagNote}
+                onChange={(e) => setFlagNote(e.target.value)}
+                className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            {flagError && (
+              <p className="text-xs font-medium text-rose-700" role="alert">{flagError}</p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                onClick={() => setFlagSession(null)}
+                disabled={flagging}
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleFlag}
+                disabled={flagging}
+                className="min-h-11 px-5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+              >
+                {flagging ? 'Flagging...' : 'Flag session'}
+              </button>
+            </div>
+        </Modal>
+      )}
+
       {/* Counselor's own engagement note (not the student's feedback) */}
       {activeFeedbackSession && (
         <Modal labelledBy="feedback-modal-title" onClose={() => setActiveFeedbackSession(null)}>
@@ -683,9 +785,7 @@ export const Sessions: React.FC = () => {
                     wellmindly.com/crisis
                   </a>
                 </p>
-                <p className="text-xs text-rose-800">
-                  Saving this note does not alert anyone. It is a record only, so do not wait on it.
-                </p>
+                <p>Saving this rating also alerts the Wellmindly team, who will follow up.</p>
               </div>
             )}
             <textarea
