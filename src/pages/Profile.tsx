@@ -340,15 +340,6 @@ export const Profile: React.FC = () => {
                 <p className="text-[11px] text-slate-500">
                   JPG, PNG, WebP or GIF, up to 15 MB (resized automatically). Professional high-resolution portrait recommended.
                 </p>
-                {avatarUrl && (
-                  <input
-                    type="text"
-                    readOnly
-                    aria-label="Avatar image address"
-                    value={avatarUrl}
-                    className="w-full px-3 py-1.5 bg-white border border-slate-200 text-[11px] text-slate-500 rounded-lg focus:outline-none"
-                  />
-                )}
               </div>
             </div>
           </div>

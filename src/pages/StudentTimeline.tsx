@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api';
 import { Users, FileText } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, resolveTimeZone } from '../utils/time';
+import { formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
+import { useNow } from '../lib/useNow';
+import { countedSessions, orderStudents } from '../utils/studentList';
 
 export const StudentTimeline: React.FC = () => {
   usePageTitle('Students');
@@ -25,10 +28,6 @@ export const StudentTimeline: React.FC = () => {
       .then((res) => {
         if (res.data.success) {
           setSessions(res.data.data);
-          const first = res.data.data.find((s: any) => s.student?.id);
-          if (first) {
-            setSelectedStudentId(first.student.id);
-          }
         }
       })
       .catch((err) => setLoadError(apiErrorMessage(err, 'Could not load your students. Please refresh to try again.')))
@@ -61,14 +60,25 @@ export const StudentTimeline: React.FC = () => {
     };
   }, [selectedStudentId]);
 
-  // Unique list of students counseled
-  const studentMap = new Map();
-  sessions.forEach((s) => {
-    if (s.student) {
-      studentMap.set(s.student.id, s.student);
+  // Students the counselor has actually seen or will see: a student whose only
+  // sessions were cancelled is not listed. Most recent session first.
+  const nowMs = useNow();
+  const students = useMemo(() => orderStudents(sessions, nowMs), [sessions, nowMs]);
+  const detailRef = useRef<HTMLDivElement | null>(null);
+
+  // Open on the first student of that order, once, without overriding a later pick.
+  useEffect(() => {
+    if (!selectedStudentId && students.length > 0) setSelectedStudentId(students[0].id);
+  }, [students, selectedStudentId]);
+
+  const pickStudent = (id: string) => {
+    setSelectedStudentId(id);
+    // On a phone the detail sits below the list; bring it into view.
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      detailRef.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
     }
-  });
-  const students = Array.from(studentMap.values());
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -103,7 +113,8 @@ export const StudentTimeline: React.FC = () => {
               {students.map((st) => (
                 <button
                   key={st.id}
-                  onClick={() => setSelectedStudentId(st.id)}
+                  onClick={() => pickStudent(st.id)}
+                  aria-current={selectedStudentId === st.id ? 'true' : undefined}
                   className={`w-full text-left p-3.5 rounded-xl transition-all flex items-center space-x-3 ${
                     selectedStudentId === st.id
                       ? 'bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold shadow-sm'
@@ -123,7 +134,7 @@ export const StudentTimeline: React.FC = () => {
           </div>
 
           {/* Student Detailed Timeline */}
-          <div className="lg:col-span-2 space-y-6">
+          <div ref={detailRef} className="lg:col-span-2 space-y-6 scroll-mt-20">
             {timeline ? (
               <>
                 <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between gap-4">
@@ -134,8 +145,8 @@ export const StudentTimeline: React.FC = () => {
                     <p className="text-slate-500 text-xs truncate">{timeline.student?.email}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-xs font-semibold text-slate-500 block">Total Sessions</span>
-                    <span className="text-2xl font-extrabold text-indigo-600">{timeline.sessions?.length || 0}</span>
+                    <span className="text-xs font-semibold text-slate-500 block">Sessions</span>
+                    <span className="text-2xl font-extrabold text-indigo-600">{countedSessions(timeline.sessions).length}</span>
                   </div>
                 </div>
 
@@ -152,6 +163,7 @@ export const StudentTimeline: React.FC = () => {
                     <div className="space-y-4 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-slate-200">
                       {timeline.notes.map((note) => {
                         const date = new Date(note.createdAt);
+                        const noteSession = timeline.sessions?.find((s: any) => s.id === note.sessionId);
                         return (
                           <div key={note.id} className="relative pl-8 space-y-1">
                             <div className="absolute left-1 top-1.5 w-5 h-5 rounded-full bg-indigo-600 border-4 border-white shadow-sm" />
@@ -161,6 +173,14 @@ export const StudentTimeline: React.FC = () => {
                                 <span className="text-xs font-medium text-slate-500 shrink-0">{formatDate(date, timeZone)}</span>
                               </div>
                               <p className="text-slate-700 text-sm whitespace-pre-wrap break-words">{note.content}</p>
+                              {noteSession && (
+                                <Link
+                                  to={`/sessions?session=${encodeURIComponent(noteSession.id)}`}
+                                  className="min-h-11 inline-flex items-center text-xs font-semibold text-indigo-700 hover:underline"
+                                >
+                                  Session on {formatSessionTime(noteSession.startTime, timeZone)}
+                                </Link>
+                              )}
                               <div className="flex flex-wrap gap-1.5">
                                 {note.isDraft && (
                                   <span className="inline-block px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-bold uppercase">

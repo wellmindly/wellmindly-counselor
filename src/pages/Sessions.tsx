@@ -304,7 +304,13 @@ export const Sessions: React.FC = () => {
     { id: 'cancelled', param: 'cancelled', label: 'Cancelled', empty: 'No cancelled sessions.' },
   ];
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = TABS.find((t) => t.param === searchParams.get('tab')) || TABS[0];
+  // ?session=<id> (from a note on the Students page) opens the tab that holds
+  // that session and highlights its row. Picking a tab drops the parameter.
+  const focusId = searchParams.get('session');
+  const focusSession = focusId ? sessions.find((s) => s.id === focusId) : undefined;
+  const focusBucket = focusSession ? bucketOf(focusSession, nowMs) : null;
+  const activeTab =
+    TABS.find((t) => t.id === focusBucket) || TABS.find((t) => t.param === searchParams.get('tab')) || TABS[0];
   const selectTab = (param: string) => {
     setSearchParams(param === 'upcoming' ? {} : { tab: param }, { replace: true });
     setVisible(PAGE_SIZE);
@@ -343,7 +349,8 @@ export const Sessions: React.FC = () => {
   }, [sessions, search, nowMs]);
 
   const list = buckets[activeTab.id];
-  const shown = list.slice(0, visible);
+  const focusIndex = focusId ? list.findIndex((s) => s.id === focusId) : -1;
+  const shown = list.slice(0, Math.max(visible, focusIndex + 1));
   const groups = useMemo(() => {
     const out: { key: string; heading: string; items: any[] }[] = [];
     for (const s of shown) {
@@ -511,6 +518,7 @@ export const Sessions: React.FC = () => {
                       nowMs={nowMs}
                       timeZone={timeZone}
                       bucket={activeTab.id}
+                      focused={session.id === focusId}
                       {...rowHandlers}
                     />
                   ))}

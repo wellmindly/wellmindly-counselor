@@ -12,6 +12,7 @@ import { Sessions } from './pages/Sessions';
 import { StudentTimeline } from './pages/StudentTimeline';
 import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
+import { openConsentPreferences } from './lib/analytics';
 
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { token, loading } = useAuth();
@@ -30,8 +31,23 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:min-h-11 focus:inline-flex focus:items-center focus:px-4 focus:rounded-xl focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       <Navbar />
-      <main className="pb-12">{children}</main>
+      <main id="main" tabIndex={-1} className="pb-6 focus:outline-none">{children}</main>
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-center">
+        <button
+          type="button"
+          onClick={openConsentPreferences}
+          className="min-h-11 px-3 text-xs font-medium text-slate-500 hover:text-slate-800 underline underline-offset-2"
+        >
+          Cookie and privacy settings
+        </button>
+      </footer>
     </div>
   );
 };

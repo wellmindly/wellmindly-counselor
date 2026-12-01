@@ -297,7 +297,7 @@ export const SetupProfile: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   <label
                     htmlFor="setup-avatar-upload"
-                    className="cursor-pointer px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1.5"
+                    className="cursor-pointer min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
@@ -313,7 +313,7 @@ export const SetupProfile: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAvatarUrl('')}
-                      className="px-2.5 py-1.5 text-slate-500 hover:text-red-600 font-medium text-xs rounded-lg border border-slate-200 hover:border-red-200 transition-all"
+                      className="min-h-11 px-2.5 py-1.5 text-slate-500 hover:text-red-600 font-medium text-xs rounded-lg border border-slate-200 hover:border-red-200 transition-all"
                     >
                       Remove
                     </button>
@@ -341,7 +341,7 @@ export const SetupProfile: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm disabled:opacity-50"
+            className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm disabled:opacity-50"
           >
             {submitting ? 'Setting up Profile...' : 'Complete Registration & Sign In'}
           </button>

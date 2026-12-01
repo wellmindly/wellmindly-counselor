@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Video,
   FileText,
@@ -72,6 +72,8 @@ interface SessionRowProps extends SessionRowHandlers {
   nowMs: number;
   timeZone: string;
   bucket: SessionBucket;
+  /** Opened from a link to this session: expanded, scrolled into view and outlined. */
+  focused?: boolean;
 }
 
 const primaryBase =
@@ -86,6 +88,7 @@ export function SessionRow({
   nowMs,
   timeZone,
   bucket,
+  focused = false,
   onNote,
   onDraft,
   onEmail,
@@ -93,7 +96,13 @@ export function SessionRow({
   onStatus,
   onFlag,
 }: SessionRowProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(focused);
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (!focused) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rowRef.current?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  }, [focused]);
   const name = `${session.student?.firstName || ''} ${session.student?.lastName || ''}`.trim() || 'Student';
   const cancelled = isCancelled(session);
   const changes = allowedStatusChanges(session, nowMs);
@@ -225,7 +234,7 @@ export function SessionRow({
   const detailId = `session-detail-${session.id}`;
 
   return (
-    <li>
+    <li ref={rowRef} className={focused ? 'ring-2 ring-indigo-400 ring-inset rounded-xl' : undefined}>
       <div className="flex flex-wrap items-center gap-x-1 pl-4 pr-2 py-1.5">
         <button
           type="button"

@@ -145,7 +145,7 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
               >
                 {loading ? 'Signing in...' : 'Sign In to Portal'}
               </button>
@@ -157,7 +157,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={switchToLogin}
-                className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors mb-2 cursor-pointer"
+                className="inline-flex items-center min-h-11 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors mb-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
                 Back to Sign In
@@ -182,7 +182,7 @@ export const Login: React.FC = () => {
                   <button
                     type="button"
                     onClick={switchToLogin}
-                    className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all text-sm cursor-pointer"
+                    className="w-full min-h-11 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all text-sm cursor-pointer"
                   >
                     Return to Sign In
                   </button>
@@ -190,7 +190,7 @@ export const Login: React.FC = () => {
                     type="button"
                     onClick={handleForgotSubmit}
                     disabled={forgotLoading}
-                    className="w-full py-2 bg-transparent hover:bg-slate-100 text-slate-600 font-medium rounded-xl transition-all text-xs cursor-pointer"
+                    className="w-full min-h-11 py-2 bg-transparent hover:bg-slate-100 text-slate-600 font-medium rounded-xl transition-all text-xs cursor-pointer"
                   >
                     {forgotLoading ? 'Resending...' : 'Didn’t receive it? Click to resend'}
                   </button>
@@ -236,7 +236,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                    className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
                   >
                     {forgotLoading ? 'Sending Reset Link...' : 'Send Reset Link'}
                   </button>
@@ -245,7 +245,7 @@ export const Login: React.FC = () => {
                     <button
                       type="button"
                       onClick={switchToLogin}
-                      className="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors"
+                      className="min-h-11 px-2 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors"
                     >
                       Remember your password? Sign In
                     </button>
