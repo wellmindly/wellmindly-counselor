@@ -79,7 +79,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transition-all">
         {mode === 'login' ? (
           <>

@@ -102,7 +102,7 @@ export const ResetPassword: React.FC = () => {
 
   if (verifying) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="text-center p-8 bg-white rounded-2xl shadow-xl border border-slate-100 max-w-md w-full">
           <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-700 font-medium">Verifying reset password link...</p>
@@ -112,7 +112,7 @@ export const ResetPassword: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-900">
+    <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center font-sans text-slate-900">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transition-all">
         {tokenError ? (
           <div className="text-center py-4 space-y-4">
