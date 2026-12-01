@@ -90,3 +90,10 @@ export const allowedStatusChanges = (s: SessionLike, nowMs: number): CounselorSt
   if (!ended && ['PENDING', 'CONFIRMED'].includes(s.status)) out.push('CANCELLED_BY_COUNSELOR');
   return out;
 };
+
+/** The student's feedback for a session, or null if none (or it was deleted). */
+export const studentFeedbackOf = (session: { studentFeedback?: any } | null | undefined): { rating: number; comments: string } | null => {
+  const f = session?.studentFeedback;
+  if (!f || f.deletedAt || !Number.isInteger(f.rating)) return null;
+  return { rating: f.rating, comments: typeof f.comments === 'string' ? f.comments.trim() : '' };
+};
