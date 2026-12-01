@@ -283,7 +283,7 @@ export function SessionRow({
         <div id={detailId} className="px-4 pb-4 pt-1 space-y-3 text-sm text-slate-600">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
             <dt className="text-slate-500">When</dt>
-            <dd className="text-slate-800">{formatSessionTime(session.startTime, timeZone)}</dd>
+            <dd className="text-slate-800">{formatSessionTime(session.startTime, timeZone, { utc: true })}</dd>
             {session.student?.email && (
               <>
                 <dt className="text-slate-500">Email</dt>

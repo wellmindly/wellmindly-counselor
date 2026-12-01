@@ -263,6 +263,9 @@ export const SetupProfile: React.FC = () => {
                 </option>
               ))}
             </select>
+            <p className="text-xs text-slate-500 mt-1">
+              Session times in this portal use this zone. We picked the one your browser reports; change it if you work from elsewhere.
+            </p>
           </div>
 
           <div>

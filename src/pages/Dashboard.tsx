@@ -12,6 +12,7 @@ import {
   describeSessionTiming,
   formatDayAndClock,
 } from '../utils/time';
+import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
 import { bucketOf, canJoin, endOf, isCancelled, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
@@ -85,6 +86,8 @@ export const Dashboard: React.FC = () => {
         <h1 className="text-2xl font-semibold text-slate-900">{greetingFor(nowMs, timeZone, user?.firstName)}</h1>
         <p className="text-sm text-slate-500 mt-1">Times shown in {describeTimeZone(timeZone)}.</p>
       </div>
+
+      <TimeZonePrompt />
 
       {loading ? (
         <div className="space-y-6" aria-busy="true" aria-label="Loading your sessions">

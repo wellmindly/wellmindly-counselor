@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { api, apiErrorMessage } from '../api';
 import { Users, FileText } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
+import { useAuth } from '../context/AuthContext';
+import { formatDate, resolveTimeZone } from '../utils/time';
 
 export const StudentTimeline: React.FC = () => {
   usePageTitle('Students');
+  const { user } = useAuth();
+  const timeZone = resolveTimeZone(user?.timezone);
   const [sessions, setSessions] = useState<any[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<{ student: any; sessions: any[]; notes: any[] } | null>(null);
@@ -154,7 +158,7 @@ export const StudentTimeline: React.FC = () => {
                             <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-2">
                               <div className="flex justify-between items-start gap-2">
                                 <h4 className="font-bold text-slate-900 text-sm break-words min-w-0">{note.title}</h4>
-                                <span className="text-xs font-medium text-slate-500 shrink-0">{date.toLocaleDateString()}</span>
+                                <span className="text-xs font-medium text-slate-500 shrink-0">{formatDate(date, timeZone)}</span>
                               </div>
                               <p className="text-slate-700 text-sm whitespace-pre-wrap break-words">{note.content}</p>
                               <div className="flex flex-wrap gap-1.5">

@@ -82,44 +82,51 @@ export const formatZonedClock = (date: Date, tz: string): string =>
   `${date.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })} ${zoneAbbreviation(date, tz)}`;
 
 /**
- * Session start for display, e.g.
- *   UTC counselor:   "Wed, Nov 11, 2026 · 15:00 UTC"
- *   IST counselor:   "Wed, Nov 11, 2026 · 8:30 PM GMT+5:30 (15:00 UTC)"
- * The date is the one in the counselor's zone, since that is the day they attend.
+ * An unambiguous calendar date: "Tue 1 Dec 2026". Numeric forms such as
+ * "12/1/2026" read as 12 January or 1 December depending on who is looking.
  */
-export const formatSessionTime = (iso: string, tz?: string | null): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Unknown time';
-  const zone = resolveTimeZone(tz);
-  const day = date.toLocaleDateString('en-US', {
-    timeZone: zone,
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-  if (isUtcZone(zone)) return `${day} · ${formatUtcClock(date)}`;
-  return `${day} · ${formatZonedClock(date, zone)} (${formatUtcClock(date)})`;
+export const formatDate = (value: string | Date, tz?: string | null): string => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Unknown date';
+  return date
+    .toLocaleDateString('en-GB', {
+      timeZone: resolveTimeZone(tz),
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+    .replace(',', '');
 };
 
 /**
- * A start/end pair for display, in the counselor's zone with the zone shown.
- * Same local day: "Mon, Nov 30, 2026 · 5:30 AM GMT+5:30 (00:00 UTC) → 6:30 AM GMT+5:30 (01:00 UTC)".
- * The end drops the date when it falls on the same day as the start.
+ * Session start for display, in the counselor's zone and without a zone label:
+ * each page names its zone once ("Times shown in Asia/Kolkata (GMT+5:30)").
+ *   "Wed 11 Nov 2026 · 8:30 PM"
+ * Pass `{ utc: true }` where the UTC reading is useful (a detail row, to check
+ * against what a student sees): "Wed 11 Nov 2026 · 8:30 PM (15:00 UTC)".
+ * The date is the one in the counselor's zone, since that is the day they attend.
+ */
+export const formatSessionTime = (iso: string, tz?: string | null, opts: { utc?: boolean } = {}): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Unknown time';
+  const zone = resolveTimeZone(tz);
+  const base = `${formatDate(date, zone)} · ${formatClock(date, zone)}`;
+  return opts.utc && !isUtcZone(zone) ? `${base} (${formatUtcClock(date)})` : base;
+};
+
+/**
+ * A start/end pair for display, in the counselor's zone.
+ * Same local day: "Mon 30 Nov 2026 · 5:30 AM → 6:30 AM". The end drops the
+ * date when it falls on the same day as the start.
  */
 export const formatTimeRange = (startIso: string, endIso: string, tz?: string | null): string => {
   const start = new Date(startIso);
   const end = new Date(endIso);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Unknown time';
   const zone = resolveTimeZone(tz);
-  const dayKey = (d: Date) => d.toLocaleDateString('en-US', { timeZone: zone });
-  const from = formatSessionTime(startIso, zone);
-  const to = dayKey(start) === dayKey(end)
-    ? isUtcZone(zone)
-      ? formatUtcClock(end)
-      : `${formatZonedClock(end, zone)} (${formatUtcClock(end)})`
-    : formatSessionTime(endIso, zone);
-  return `${from} → ${to}`;
+  const sameDay = dayKeyInZone(start, zone) === dayKeyInZone(end, zone);
+  return `${formatSessionTime(startIso, zone)} → ${sameDay ? formatClock(end, zone) : formatSessionTime(endIso, zone)}`;
 };
 
 /** "2026-12-02": the calendar day of an instant in the given zone, used to group by day. */
@@ -191,4 +198,17 @@ export const describeSessionTiming = (startMs: number, endMs: number, nowMs: num
 export const formatDayAndClock = (iso: string, tz: string | null | undefined, nowMs: number): string => {
   const day = formatDayHeading(iso, tz, nowMs).split(' · ')[0];
   return `${day}, ${formatClock(iso, tz)}`;
+};
+
+/**
+ * The browser's zone when it is worth offering to the counselor: their saved zone
+ * is UTC (the account default, never chosen) and the browser reports a real
+ * different zone. Returns null when there is nothing to offer.
+ */
+export const suggestedTimeZone = (saved?: string | null, browser: string = detectBrowserTimeZone()): string | null => {
+  if (!saved) return null;
+  if (!isUtcZone(resolveTimeZone(saved))) return null;
+  const zone = canonicalTimeZone(browser);
+  if (!isValidTimeZone(zone) || isUtcZone(zone)) return null;
+  return zone;
 };
