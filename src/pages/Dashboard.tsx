@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Video, ArrowRight, AlertCircle } from 'lucide-react';
+import { Video, ArrowRight, AlertCircle, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage } from '../api';
 import {
@@ -57,6 +57,16 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Average of the ratings students left after sessions (deleted ones excluded).
+  const feedback = useMemo(() => {
+    const ratings = sessions
+      .map((s) => s.studentFeedback)
+      .filter((f) => f && !f.deletedAt && Number.isInteger(f.rating))
+      .map((f) => f.rating as number);
+    if (ratings.length === 0) return null;
+    return { average: ratings.reduce((a, b) => a + b, 0) / ratings.length, count: ratings.length };
+  }, [sessions]);
 
   const { next, today, needsNotes } = useMemo(() => {
     const upcoming = sessions.filter((s) => bucketOf(s, nowMs) === 'upcoming').sort((a, b) => startOf(a) - startOf(b));
@@ -183,6 +193,28 @@ export const Dashboard: React.FC = () => {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {feedback && (
+            <section aria-labelledby="feedback-title" className={`${card} p-5 sm:p-6`}>
+              <h2 id="feedback-title" className="text-xs font-semibold text-slate-500">Student feedback</h2>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="flex items-center gap-2 text-sm text-slate-700">
+                  <Star className="w-5 h-5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  <span className="text-xl font-semibold text-slate-900 tabular-nums">{feedback.average.toFixed(1)}</span>
+                  <span>
+                    average from {feedback.count} {feedback.count === 1 ? 'rating' : 'ratings'}
+                  </span>
+                </p>
+                <Link
+                  to="/sessions?tab=past"
+                  className="min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline shrink-0"
+                >
+                  <span>See comments</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
             </section>
           )}
         </>

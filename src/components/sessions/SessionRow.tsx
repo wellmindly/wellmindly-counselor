@@ -9,6 +9,7 @@ import {
   UserX,
   PencilLine,
   ChevronDown,
+  MessageSquareText,
 } from 'lucide-react';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';
@@ -21,6 +22,7 @@ import {
   finalNotesOf,
   isCancelled,
   startOf,
+  studentFeedbackOf,
 } from '../../utils/sessionState';
 import type { CounselorStatusChange, SessionBucket } from '../../utils/sessionState';
 
@@ -42,6 +44,18 @@ const BADGE_TONE: Record<string, string> = {
   COMPLETED: 'bg-emerald-50 text-emerald-700',
   NO_SHOW: 'bg-orange-50 text-orange-800',
 };
+
+const Stars = ({ rating }: { rating: number }) => (
+  <span className="inline-flex items-center gap-0.5" role="img" aria-label={`Student rating: ${rating} out of 5`}>
+    {[1, 2, 3, 4, 5].map((n) => (
+      <Star
+        key={n}
+        aria-hidden="true"
+        className={`w-3.5 h-3.5 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+      />
+    ))}
+  </span>
+);
 
 export interface SessionRowHandlers {
   onNote: (session: any) => void;
@@ -155,7 +169,7 @@ export function SessionRow({
     if (canGiveFeedback) {
       menu.push({
         key: 'feedback',
-        label: 'Feedback',
+        label: 'Session note: engagement',
         icon: <Star className="w-4 h-4 text-slate-400" aria-hidden="true" />,
         onSelect: () => onFeedback(session),
       });
@@ -197,6 +211,7 @@ export function SessionRow({
     return null;
   })();
 
+  const feedback = studentFeedbackOf(session);
   const detailId = `session-detail-${session.id}`;
 
   return (
@@ -217,6 +232,7 @@ export function SessionRow({
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${badgeTone}`}>{badgeLabel}</span>
               {hint && <span className="text-xs text-slate-500 truncate max-w-full">{hint}</span>}
+              {feedback && <Stars rating={feedback.rating} />}
             </span>
           </span>
           <ChevronDown
@@ -271,6 +287,20 @@ export function SessionRow({
               </>
             )}
           </dl>
+
+          {feedback && (
+            <div className="rounded-xl border border-slate-200 p-3 text-xs">
+              <p className="font-semibold text-slate-700 flex items-center gap-2">
+                <MessageSquareText className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <span>Student feedback</span>
+                <Stars rating={feedback.rating} />
+              </p>
+              {/* Rendered as text, never as HTML: students type this. */}
+              <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">
+                {feedback.comments || 'No comment left.'}
+              </p>
+            </div>
+          )}
 
           {latestNote && (
             <div className="rounded-xl bg-slate-50 p-3 text-xs">

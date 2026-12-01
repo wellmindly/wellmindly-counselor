@@ -230,10 +230,14 @@ export const Sessions: React.FC = () => {
         summaryNote: feedbackSummary,
       });
       setActiveFeedbackSession(null);
-      setBannerMessage('Post-session evaluation submitted!');
+      setBannerMessage(
+        feedbackRating === 1
+          ? 'Engagement note saved. This did not alert anyone: if a student may be at risk, follow your safeguarding procedure now.'
+          : 'Engagement note saved.'
+      );
       fetchSessions();
     } catch (err: any) {
-      setBannerError(apiErrorMessage(err, 'Failed to submit post-session evaluation.'));
+      setBannerError(apiErrorMessage(err, 'Could not save the engagement note.'));
     } finally {
       setSubmittingFeedback(false);
     }
@@ -633,33 +637,63 @@ export const Sessions: React.FC = () => {
         </Modal>
       )}
 
-      {/* Feedback Modal */}
+      {/* Counselor's own engagement note (not the student's feedback) */}
       {activeFeedbackSession && (
         <Modal labelledBy="feedback-modal-title" onClose={() => setActiveFeedbackSession(null)}>
             <h3 id="feedback-modal-title" className="text-lg font-bold text-slate-900">
-              Post-Session Counselor Feedback
+              Session note: engagement ({activeFeedbackSession.student?.firstName})
             </h3>
+            <p className="text-xs text-slate-500">
+              Your own record of how engaged the student was. Only you and Wellmindly admins see it; the student does not.
+              What the student says about the session shows on the session itself, under Student feedback.
+            </p>
             <div>
-              <label htmlFor="feedback-rating" className="block text-xs font-semibold text-slate-600 mb-1">Student Engagement Rating (1-5 Stars)</label>
+              <label htmlFor="feedback-rating" className="block text-xs font-semibold text-slate-600 mb-1">Student engagement (1 to 5)</label>
               <select
                 id="feedback-rating"
                 value={feedbackRating}
                 onChange={(e) => setFeedbackRating(parseInt(e.target.value))}
-                className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
+                aria-describedby={feedbackRating === 1 ? 'feedback-risk-guidance' : undefined}
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-200 text-sm"
               >
-                <option value={5}>⭐⭐⭐⭐⭐ (5/5 - Excellent)</option>
-                <option value={4}>⭐⭐⭐⭐ (4/5 - Good)</option>
-                <option value={3}>⭐⭐⭐ (3/5 - Moderate)</option>
-                <option value={2}>⭐⭐ (2/5 - Low Engagement)</option>
-                <option value={1}>⭐ (1/5 - Risk / Needs Immediate Follow-up)</option>
+                <option value={5}>5 - Excellent</option>
+                <option value={4}>4 - Good</option>
+                <option value={3}>3 - Moderate</option>
+                <option value={2}>2 - Low engagement</option>
+                <option value={1}>1 - Risk / needs immediate follow-up</option>
               </select>
             </div>
+            {feedbackRating === 1 && (
+              <div
+                id="feedback-risk-guidance"
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 space-y-1"
+              >
+                <p className="font-semibold">
+                  If a student may be at risk, follow your safeguarding procedure now.
+                </p>
+                <p>
+                  Crisis helplines:{' '}
+                  <a
+                    href="https://wellmindly.com/crisis"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold underline"
+                  >
+                    wellmindly.com/crisis
+                  </a>
+                </p>
+                <p className="text-xs text-rose-800">
+                  Saving this note does not alert anyone. It is a record only, so do not wait on it.
+                </p>
+              </div>
+            )}
             <textarea
               rows={4}
               value={feedbackSummary}
               onChange={(e) => setFeedbackSummary(e.target.value)}
-              aria-label="Feedback summary"
-              placeholder="Provide session summary feedback and evaluation..."
+              aria-label="Engagement note"
+              placeholder="Add anything worth remembering about this session..."
               className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <div className="flex justify-end space-x-3 pt-2">
@@ -672,9 +706,9 @@ export const Sessions: React.FC = () => {
               <button
                 onClick={handleSubmitFeedback}
                 disabled={submittingFeedback}
-                className="min-h-11 px-5 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-purple-700 disabled:opacity-50"
+                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
               >
-                {submittingFeedback ? 'Submitting...' : 'Submit Feedback'}
+                {submittingFeedback ? 'Saving...' : 'Save engagement note'}
               </button>
             </div>
         </Modal>
