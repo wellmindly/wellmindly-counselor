@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { formatTimeRange, formatZonedClock, isUtcZone, resolveTimeZone } from '../utils/time';
+import { describeTimeZone, formatTimeRange, formatZonedClock, isUtcZone, resolveTimeZone } from '../utils/time';
 import { Modal } from '../components/Modal';
 import { usePageTitle } from '../lib/usePageTitle';
 import {
@@ -378,6 +378,7 @@ export const Availability: React.FC = () => {
           {exceptions.length > 0 && (
             <div className="pt-6 border-t border-slate-100 space-y-3">
               <h4 className="font-bold text-sm text-slate-900">Active Blocked Hours Exceptions</h4>
+              <p className="text-xs text-slate-500">Times shown in {describeTimeZone(timeZone)}.</p>
               <div className="space-y-2">
                 {exceptions.map((exc) => (
                   <div

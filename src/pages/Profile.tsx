@@ -283,6 +283,7 @@ export const Profile: React.FC = () => {
                 </option>
               ))}
             </select>
+            <p className="text-xs text-slate-500 mt-1">All session times in this portal are shown in this zone.</p>
           </div>
 
           <div className="md:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
