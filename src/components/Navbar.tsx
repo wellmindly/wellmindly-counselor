@@ -19,7 +19,7 @@ export const Navbar: React.FC = () => {
   // shortLabel feeds the phone tab row, where five full labels cannot fit.
   const navItems = [
     { label: 'Dashboard', shortLabel: 'Home', path: '/', icon: LayoutDashboard },
-    { label: 'Availability & Calendar', shortLabel: 'Availability', path: '/availability', icon: Calendar },
+    { label: 'Availability', shortLabel: 'Availability', path: '/availability', icon: Calendar },
     { label: 'Sessions', shortLabel: 'Sessions', path: '/sessions', icon: Video },
     { label: 'Student History', shortLabel: 'Students', path: '/students', icon: Users },
     { label: 'My Profile', shortLabel: 'Profile', path: '/profile', icon: User },
