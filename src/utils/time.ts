@@ -121,3 +121,48 @@ export const formatTimeRange = (startIso: string, endIso: string, tz?: string | 
     : formatSessionTime(endIso, zone);
   return `${from} → ${to}`;
 };
+
+/** "2026-12-02": the calendar day of an instant in the given zone, used to group by day. */
+export const dayKeyInZone = (iso: string | Date, tz?: string | null): string => {
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'unknown';
+  return date.toLocaleDateString('en-CA', { timeZone: resolveTimeZone(tz) });
+};
+
+/** "Today · Tue 1 Dec", "Tomorrow · Wed 2 Dec", "Yesterday · ...", else "Fri 20 Nov" (+ year when not this year). */
+export const formatDayHeading = (iso: string, tz: string | null | undefined, nowMs: number): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Unknown date';
+  const zone = resolveTimeZone(tz);
+  const now = new Date(nowMs);
+  const thisYear = now.toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' });
+  const sameYear = date.toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' }) === thisYear;
+  const label = date
+    .toLocaleDateString('en-GB', {
+      timeZone: zone,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    })
+    .replace(',', '');
+  const key = dayKeyInZone(date, zone);
+  const DAY = 24 * 60 * 60 * 1000;
+  if (key === dayKeyInZone(now, zone)) return `Today · ${label}`;
+  if (key === dayKeyInZone(new Date(nowMs + DAY), zone)) return `Tomorrow · ${label}`;
+  if (key === dayKeyInZone(new Date(nowMs - DAY), zone)) return `Yesterday · ${label}`;
+  return label;
+};
+
+/** "5:30 PM" in the given zone (the zone itself is named once, at the top of the page). */
+export const formatClock = (iso: string | Date, tz?: string | null): string => {
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime())) return '--:--';
+  return date.toLocaleTimeString('en-US', { timeZone: resolveTimeZone(tz), hour: 'numeric', minute: '2-digit' });
+};
+
+/** "Asia/Kolkata (GMT+5:30)" for the line that tells the counselor which clock the page uses. */
+export const describeTimeZone = (tz?: string | null, at: Date = new Date()): string => {
+  const zone = resolveTimeZone(tz);
+  return isUtcZone(zone) ? 'UTC' : `${zone.replace(/_/g, ' ')} (${zoneAbbreviation(at, zone)})`;
+};
