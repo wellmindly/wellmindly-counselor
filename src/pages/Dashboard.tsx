@@ -4,8 +4,10 @@ import { api, apiErrorMessage } from '../api';
 import { formatSessionTime, resolveTimeZone } from '../utils/time';
 import { Video, Calendar, Users, ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const Dashboard: React.FC = () => {
+  usePageTitle('Dashboard');
   const { user, profile } = useAuth();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

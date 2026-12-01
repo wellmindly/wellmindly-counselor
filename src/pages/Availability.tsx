@@ -3,6 +3,7 @@ import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { formatTimeRange, formatZonedClock, isUtcZone, resolveTimeZone } from '../utils/time';
 import { Modal } from '../components/Modal';
+import { usePageTitle } from '../lib/usePageTitle';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -26,6 +27,7 @@ interface Exception {
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]; // 8 AM to 6 PM (1-hour slots)
 
 export const Availability: React.FC = () => {
+  usePageTitle('Availability');
   const { user } = useAuth();
   const timeZone = resolveTimeZone(user?.timezone);
   const showLocal = !isUtcZone(timeZone);

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { api, apiErrorMessage } from '../api';
 import { Users, FileText } from 'lucide-react';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const StudentTimeline: React.FC = () => {
+  usePageTitle('Students');
   const [sessions, setSessions] = useState<any[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<{ student: any; sessions: any[]; notes: any[] } | null>(null);

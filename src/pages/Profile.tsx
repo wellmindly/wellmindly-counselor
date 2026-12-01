@@ -11,8 +11,10 @@ import {
 } from '../utils/imageCompressor';
 import { canonicalTimeZone, timezoneOptionsFor } from '../utils/time';
 import { User as UserIcon, Save, CheckCircle2, AlertCircle, Globe, Phone, Award, Tag, Lock, Mail, ShieldAlert, Upload, Camera } from 'lucide-react';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export const Profile: React.FC = () => {
+  usePageTitle('Profile');
   const { user, profile, refreshProfile } = useAuth();
 
   const [credentials, setCredentials] = useState('');
