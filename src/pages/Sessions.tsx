@@ -542,7 +542,7 @@ export const Sessions: React.FC = () => {
       {/* Session Note Modal */}
       {activeSessionNote && (
         <Modal labelledBy="note-modal-title" onClose={closeNoteModal}>
-            <h3 id="note-modal-title" className="text-lg font-bold text-slate-900">
+            <h3 id="note-modal-title" className="text-lg font-semibold text-slate-900">
               {editingNote ? 'Continue Draft Note' : 'Add Session Note'} ({activeSessionNote.student?.firstName})
             </h3>
             <input
@@ -551,7 +551,7 @@ export const Sessions: React.FC = () => {
               onChange={(e) => setNoteTitle(e.target.value)}
               aria-label="Note title"
               placeholder="Note Title"
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <textarea
               rows={4}
@@ -559,7 +559,7 @@ export const Sessions: React.FC = () => {
               onChange={(e) => setNoteContent(e.target.value)}
               aria-label="Session note"
               placeholder="Write clinical observations, key topics discussed, recommendations..."
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             {noteError && (
               <p className="text-xs font-medium text-rose-700" role="alert">{noteError}</p>
@@ -573,27 +573,27 @@ export const Sessions: React.FC = () => {
               />
               <span>Private note (visible only to counselors)</span>
             </label>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-2xs text-slate-500">
               Drafts can be edited later. A finalised note becomes part of the session record and can no longer be changed.
             </p>
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 onClick={closeNoteModal}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleSaveNote(true)}
                 disabled={savingNote}
-                className="min-h-11 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold disabled:opacity-50"
+                className="min-h-11 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-semibold disabled:opacity-50"
               >
                 {savingNote ? 'Saving...' : 'Save Draft'}
               </button>
               <button
                 onClick={() => handleSaveNote(false)}
                 disabled={savingNote}
-                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
               >
                 {savingNote ? 'Saving...' : editingNote ? 'Finalise Note' : 'Save Final Note'}
               </button>
@@ -604,7 +604,7 @@ export const Sessions: React.FC = () => {
       {/* Status change confirmation */}
       {statusAction && (
         <Modal labelledBy="status-change-title" onClose={() => !updatingStatus && setStatusAction(null)}>
-            <h3 id="status-change-title" className="text-lg font-bold text-slate-900">
+            <h3 id="status-change-title" className="text-lg font-semibold text-slate-900">
               {STATUS_CHANGE_COPY[statusAction.status].title}
             </h3>
             <p className="text-sm text-slate-600">
@@ -625,7 +625,7 @@ export const Sessions: React.FC = () => {
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
                   placeholder="e.g. I'm unwell today - please book another slot."
-                  className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             )}
@@ -636,14 +636,14 @@ export const Sessions: React.FC = () => {
               <button
                 onClick={() => setStatusAction(null)}
                 disabled={updatingStatus}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
               >
                 {statusAction.status === 'CANCELLED_BY_COUNSELOR' ? 'Keep Session' : 'Go Back'}
               </button>
               <button
                 onClick={handleStatusChange}
                 disabled={updatingStatus}
-                className={`min-h-11 px-5 py-2 text-white rounded-xl text-xs font-bold shadow-md disabled:opacity-50 ${
+                className={`min-h-11 px-5 py-2 text-white rounded-xl text-sm font-semibold disabled:opacity-50 ${
                   statusAction.status === 'CANCELLED_BY_COUNSELOR'
                     ? 'bg-rose-600 hover:bg-rose-700'
                     : statusAction.status === 'NO_SHOW'
@@ -660,7 +660,7 @@ export const Sessions: React.FC = () => {
       {/* Direct Email Modal */}
       {activeMailStudent && (
         <Modal labelledBy="mail-modal-title" onClose={() => setActiveMailStudent(null)}>
-            <h3 id="mail-modal-title" className="text-lg font-bold text-slate-900">
+            <h3 id="mail-modal-title" className="text-lg font-semibold text-slate-900">
               Email Student: {activeMailStudent.student?.firstName} {activeMailStudent.student?.lastName}
             </h3>
             <input
@@ -669,7 +669,7 @@ export const Sessions: React.FC = () => {
               onChange={(e) => setMailSubject(e.target.value)}
               aria-label="Email subject"
               placeholder="Subject"
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <textarea
               rows={4}
@@ -677,19 +677,19 @@ export const Sessions: React.FC = () => {
               onChange={(e) => setMailMessage(e.target.value)}
               aria-label="Email message"
               placeholder="Compose email message to student..."
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <div className="flex justify-end space-x-3 pt-2">
               <button
                 onClick={() => setActiveMailStudent(null)}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSendMail}
                 disabled={sendingMail}
-                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
               >
                 {sendingMail ? 'Sending...' : 'Send Email'}
               </button>
@@ -700,7 +700,7 @@ export const Sessions: React.FC = () => {
       {/* Flag for urgent follow-up */}
       {flagSession && (
         <Modal labelledBy="flag-modal-title" onClose={() => !flagging && setFlagSession(null)}>
-            <h3 id="flag-modal-title" className="text-lg font-bold text-slate-900">
+            <h3 id="flag-modal-title" className="text-lg font-semibold text-slate-900">
               Flag for urgent follow-up ({flagSession.student?.firstName})
             </h3>
             <p className="text-sm text-slate-600">
@@ -722,7 +722,7 @@ export const Sessions: React.FC = () => {
                 maxLength={1000}
                 value={flagNote}
                 onChange={(e) => setFlagNote(e.target.value)}
-                className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             {flagError && (
@@ -732,14 +732,14 @@ export const Sessions: React.FC = () => {
               <button
                 onClick={() => setFlagSession(null)}
                 disabled={flagging}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={handleFlag}
                 disabled={flagging}
-                className="min-h-11 px-5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                className="min-h-11 px-5 py-2 bg-rose-600 text-white rounded-xl text-sm font-semibold hover:bg-rose-700 disabled:opacity-50"
               >
                 {flagging ? 'Flagging...' : 'Flag session'}
               </button>
@@ -750,7 +750,7 @@ export const Sessions: React.FC = () => {
       {/* Counselor's own engagement note (not the student's feedback) */}
       {activeFeedbackSession && (
         <Modal labelledBy="feedback-modal-title" onClose={() => setActiveFeedbackSession(null)}>
-            <h3 id="feedback-modal-title" className="text-lg font-bold text-slate-900">
+            <h3 id="feedback-modal-title" className="text-lg font-semibold text-slate-900">
               Session note: engagement ({activeFeedbackSession.student?.firstName})
             </h3>
             <p className="text-xs text-slate-500">
@@ -764,7 +764,7 @@ export const Sessions: React.FC = () => {
                 value={feedbackRating}
                 onChange={(e) => setFeedbackRating(parseInt(e.target.value))}
                 aria-describedby={feedbackRating === 1 ? 'feedback-risk-guidance' : undefined}
-                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-200 text-sm"
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base"
               >
                 <option value={5}>5 - Excellent</option>
                 <option value={4}>4 - Good</option>
@@ -802,19 +802,19 @@ export const Sessions: React.FC = () => {
               onChange={(e) => setFeedbackSummary(e.target.value)}
               aria-label="Engagement note"
               placeholder="Add anything worth remembering about this session..."
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <div className="flex justify-end space-x-3 pt-2">
               <button
                 onClick={() => setActiveFeedbackSession(null)}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-semibold"
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmitFeedback}
                 disabled={submittingFeedback}
-                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
               >
                 {submittingFeedback ? 'Saving...' : 'Save engagement note'}
               </button>

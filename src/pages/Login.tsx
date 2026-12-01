@@ -80,14 +80,14 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transition-all">
+      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-100 p-8 transition-all">
         {mode === 'login' ? (
           <>
             <div className="text-center mb-8">
-              <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-indigo-200">
+              <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
                 <HeartHandshake className="w-7 h-7" />
               </div>
-              <h1 className="text-2xl font-bold text-slate-900">Counselor Portal</h1>
+              <h1 className="text-2xl font-semibold text-slate-900">Counselor Portal</h1>
               <p className="text-slate-500 text-sm mt-1">Log in to manage your appointments and sessions</p>
             </div>
 
@@ -111,7 +111,7 @@ export const Login: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="counselor@wellmindly.com"
-                    className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    className="w-full pl-11 pr-4 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                   />
                 </div>
               </div>
@@ -122,7 +122,7 @@ export const Login: React.FC = () => {
                   <button
                     type="button"
                     onClick={switchToForgotPassword}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline transition-colors"
+                    className="inline-flex items-center min-h-11 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:underline transition-colors"
                   >
                     Forgot Password?
                   </button>
@@ -137,7 +137,7 @@ export const Login: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    className="w-full pl-11 pr-4 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                   />
                 </div>
               </div>
@@ -145,7 +145,7 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all disabled:opacity-50 text-sm cursor-pointer"
               >
                 {loading ? 'Signing in...' : 'Sign In to Portal'}
               </button>
@@ -166,10 +166,10 @@ export const Login: React.FC = () => {
 
             {forgotSubmitted ? (
               <div className="text-center py-4 space-y-4">
-                <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h1 className="text-xl font-bold text-slate-900">Reset Link Sent</h1>
+                <h1 className="text-xl font-semibold text-slate-900">Reset Link Sent</h1>
                 <p className="text-slate-600 text-sm leading-relaxed">
                   We have sent a password reset link to <strong className="text-slate-800">{forgotEmail}</strong> if it is registered in our system.
                 </p>
@@ -182,7 +182,7 @@ export const Login: React.FC = () => {
                   <button
                     type="button"
                     onClick={switchToLogin}
-                    className="w-full min-h-11 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all text-sm cursor-pointer"
+                    className="w-full min-h-11 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm cursor-pointer"
                   >
                     Return to Sign In
                   </button>
@@ -202,7 +202,7 @@ export const Login: React.FC = () => {
                   <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                     <KeyRound className="w-6 h-6" />
                   </div>
-                  <h1 className="text-xl font-bold text-slate-900">Forgot Password</h1>
+                  <h1 className="text-xl font-semibold text-slate-900">Forgot Password</h1>
                   <p className="text-slate-500 text-sm mt-1">
                     Enter your counselor email address to receive a secure password reset link.
                   </p>
@@ -228,7 +228,7 @@ export const Login: React.FC = () => {
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         placeholder="counselor@wellmindly.com"
-                        className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                        className="w-full pl-11 pr-4 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                       />
                     </div>
                   </div>
@@ -236,7 +236,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                    className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all disabled:opacity-50 text-sm cursor-pointer"
                   >
                     {forgotLoading ? 'Sending Reset Link...' : 'Send Reset Link'}
                   </button>

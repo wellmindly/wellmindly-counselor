@@ -25,7 +25,7 @@ export function Modal({
   labelledBy,
   onClose,
   children,
-  panelClassName = 'bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl',
+  panelClassName = 'bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-lg',
   overlayClassName = 'bg-slate-900/50 backdrop-blur-sm',
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);

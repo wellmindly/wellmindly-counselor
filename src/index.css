@@ -1,9 +1,180 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   Counselor portal palette
+   ----------------------------------------------------------------------------
+   Ported from the student app (frontend-student src/index.css) so both apps
+   read as one product. The portal's components were written with Tailwind's
+   default slate / indigo / emerald / amber / rose ramps; instead of rewriting
+   ~700 class names, those ramps are re-pointed at the student palette here:
+
+     slate, gray      -> ink   (neutral, cool navy)
+     indigo, purple   -> plum  (primary)
+     emerald, green   -> sage  (confirmed / success)
+     amber, orange    -> gold  (needs attention)
+     rose, red        -> coral (errors, risk, destructive)
+
+   New code should keep using these Tailwind names or the semantic tokens.
+   ========================================================================= */
+
+@theme {
+  --color-ink-50: #F7F9F9;
+  --color-ink-100: #EEF1F4;
+  --color-ink-200: #DCE2E8;
+  --color-ink-300: #BFC8D3;
+  --color-ink-400: #8D97A8;
+  --color-ink-500: #6B7688;
+  --color-ink-600: #4F596F;
+  --color-ink-700: #3A4457;
+  --color-ink-800: #28313F;
+  --color-ink-900: #1B2433;
+
+  --color-plum-50: #F7F4FA;
+  --color-plum-100: #EDE7F3;
+  --color-plum-200: #DACFE6;
+  --color-plum-300: #C0AED4;
+  --color-plum-400: #A184BB;
+  --color-plum-500: #7A5B93;
+  --color-plum-600: #6A4E80;
+  --color-plum-700: #57406A;
+  --color-plum-800: #453353;
+  --color-plum-900: #2E2238;
+
+  --color-sage-50: #F3F7F4;
+  --color-sage-100: #E4EDE7;
+  --color-sage-200: #C9DBCF;
+  --color-sage-300: #A4C0AD;
+  --color-sage-400: #7C9E88;
+  --color-sage-500: #5B7861;
+  --color-sage-600: #4A634F;
+  --color-sage-700: #3C4F40;
+  --color-sage-800: #2F3E33;
+  --color-sage-900: #1F2822;
+
+  --color-gold-50: #FFFAEB;
+  --color-gold-100: #FEF0C7;
+  --color-gold-200: #FDE08A;
+  --color-gold-300: #FCCB4D;
+  --color-gold-400: #FAB524;
+  --color-gold-500: #F9A825;
+  --color-gold-600: #DC8A0B;
+  --color-gold-700: #B66908;
+  --color-gold-800: #92510D;
+  --color-gold-900: #78430F;
+
+  --color-coral-50: #FDF5F2;
+  --color-coral-100: #FAE7E1;
+  --color-coral-200: #F3CCC0;
+  --color-coral-300: #E9AC99;
+  --color-coral-400: #DA8B72;
+  --color-coral-500: #C86B56;
+  --color-coral-600: #AC5643;
+  --color-coral-700: #8C4436;
+  --color-coral-800: #6E362B;
+  --color-coral-900: #4A241D;
+
+  /* Re-pointed ramps (see header). */
+  --color-slate-50: var(--color-ink-50);
+  --color-slate-100: var(--color-ink-100);
+  --color-slate-200: var(--color-ink-200);
+  --color-slate-300: var(--color-ink-300);
+  --color-slate-400: var(--color-ink-400);
+  /* ink-500 is 4.3:1 on the paper background; muted text here needs 4.5:1. */
+  --color-slate-500: #5E697D;
+  --color-slate-600: var(--color-ink-600);
+  --color-slate-700: var(--color-ink-700);
+  --color-slate-800: var(--color-ink-800);
+  --color-slate-900: var(--color-ink-900);
+
+  --color-indigo-50: var(--color-plum-50);
+  --color-indigo-100: var(--color-plum-100);
+  --color-indigo-200: var(--color-plum-200);
+  --color-indigo-300: var(--color-plum-300);
+  --color-indigo-400: var(--color-plum-400);
+  --color-indigo-500: var(--color-plum-500);
+  --color-indigo-600: var(--color-plum-600);
+  --color-indigo-700: var(--color-plum-700);
+  --color-indigo-800: var(--color-plum-800);
+  --color-indigo-900: var(--color-plum-900);
+  --color-purple-500: var(--color-plum-500);
+  --color-purple-600: var(--color-plum-600);
+
+  --color-emerald-50: var(--color-sage-50);
+  --color-emerald-100: var(--color-sage-100);
+  --color-emerald-200: var(--color-sage-200);
+  --color-emerald-400: var(--color-sage-400);
+  --color-emerald-500: var(--color-sage-500);
+  --color-emerald-600: var(--color-sage-600);
+  --color-emerald-700: var(--color-sage-700);
+  --color-emerald-800: var(--color-sage-800);
+
+  --color-amber-50: var(--color-gold-50);
+  --color-amber-100: var(--color-gold-100);
+  --color-amber-200: var(--color-gold-200);
+  --color-amber-400: var(--color-gold-400);
+  --color-amber-800: var(--color-gold-800);
+  --color-orange-50: var(--color-gold-50);
+  --color-orange-600: var(--color-gold-800);
+  --color-orange-700: var(--color-gold-900);
+  --color-orange-800: var(--color-gold-800);
+
+  --color-rose-50: var(--color-coral-50);
+  --color-rose-100: var(--color-coral-100);
+  --color-rose-200: var(--color-coral-200);
+  --color-rose-500: var(--color-coral-500);
+  --color-rose-600: var(--color-coral-600);
+  --color-rose-700: var(--color-coral-700);
+  --color-rose-800: var(--color-coral-800);
+  --color-rose-900: var(--color-coral-900);
+  --color-red-50: var(--color-coral-50);
+  --color-red-200: var(--color-coral-200);
+  --color-red-600: var(--color-coral-600);
+  --color-red-800: var(--color-coral-800);
+
+  --color-paper: #F7F9F7;
+
+  /* Type scale: the student app's, so nothing reads below 12px. */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.45;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+
+  /* Low-chroma, ink-tinted shadows (student scale). */
+  --shadow-2xs: 0 1px 2px -1px rgb(27 36 51 / 0.06);
+  --shadow-xs: 0 1px 3px -1px rgb(27 36 51 / 0.07), 0 1px 2px -1px rgb(27 36 51 / 0.04);
+  --shadow-sm: 0 1px 3px -1px rgb(27 36 51 / 0.07), 0 1px 2px -1px rgb(27 36 51 / 0.04);
+  --shadow-md: 0 6px 16px -6px rgb(27 36 51 / 0.10), 0 2px 6px -2px rgb(27 36 51 / 0.06);
+  --shadow-lg: 0 12px 28px -10px rgb(27 36 51 / 0.13), 0 4px 10px -4px rgb(27 36 51 / 0.07);
+}
+
 @layer base {
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    background-color: var(--color-paper);
+    color: var(--color-ink-900);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  }
+
+  /* Placeholder text must stay readable (ink-500 is 4.5:1 on white). */
+  ::placeholder {
+    color: var(--color-ink-500);
+    opacity: 1;
+  }
+
+  /* Visible keyboard focus everywhere. Components that draw their own ring
+     (focus-visible:ring-*) layer on top of this. */
+  :where(a, button, input, select, textarea, summary, [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-plum-500);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

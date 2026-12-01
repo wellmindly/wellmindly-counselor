@@ -83,7 +83,7 @@ export const StudentTimeline: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center space-x-3">
+        <h1 className="text-2xl font-semibold text-slate-900 flex items-center space-x-3">
           <Users className="w-7 h-7 text-indigo-600" />
           <span>Student Notes & History Timeline</span>
         </h1>
@@ -99,14 +99,14 @@ export const StudentTimeline: React.FC = () => {
           {loadError}
         </div>
       ) : students.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 text-sm">
+        <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 text-sm">
           No student histories available yet.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Student Selector Sidebar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 shadow-sm h-fit">
-            <h3 className="font-bold text-slate-900 text-sm uppercase tracking-wider text-slate-500">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit">
+            <h3 className="font-semibold text-slate-900 text-sm text-slate-500">
               Select Student ({students.length})
             </h3>
             <div className="space-y-2">
@@ -117,16 +117,16 @@ export const StudentTimeline: React.FC = () => {
                   aria-current={selectedStudentId === st.id ? 'true' : undefined}
                   className={`w-full text-left p-3.5 rounded-xl transition-all flex items-center space-x-3 ${
                     selectedStudentId === st.id
-                      ? 'bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold shadow-sm'
+                      ? 'bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold'
                       : 'hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center text-sm shrink-0">
                     {st.firstName?.[0]}
                   </div>
                   <div className="truncate">
-                    <p className="font-bold text-sm truncate">{st.firstName} {st.lastName}</p>
-                    <p className="text-slate-400 text-xs truncate">{st.email}</p>
+                    <p className="font-semibold text-sm truncate">{st.firstName} {st.lastName}</p>
+                    <p className="text-slate-500 text-xs truncate">{st.email}</p>
                   </div>
                 </button>
               ))}
@@ -137,28 +137,28 @@ export const StudentTimeline: React.FC = () => {
           <div ref={detailRef} className="lg:col-span-2 space-y-6 scroll-mt-20">
             {timeline ? (
               <>
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-xl font-bold text-slate-900">
+                    <h2 className="text-xl font-semibold text-slate-900">
                       {timeline.student?.firstName} {timeline.student?.lastName}
                     </h2>
                     <p className="text-slate-500 text-xs truncate">{timeline.student?.email}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-xs font-semibold text-slate-500 block">Sessions</span>
-                    <span className="text-2xl font-extrabold text-indigo-600">{countedSessions(timeline.sessions).length}</span>
+                    <span className="text-2xl font-semibold text-indigo-600">{countedSessions(timeline.sessions).length}</span>
                   </div>
                 </div>
 
                 {/* Notes Timeline */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
-                  <h3 className="font-bold text-slate-900 text-base flex items-center space-x-2">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
+                  <h3 className="font-semibold text-slate-900 text-base flex items-center space-x-2">
                     <FileText className="w-5 h-5 text-indigo-600" />
                     <span>Cumulative Notes History ({timeline.notes?.length || 0})</span>
                   </h3>
 
                   {timeline.notes?.length === 0 ? (
-                    <p className="text-slate-400 text-sm py-4">No notes created for this student yet.</p>
+                    <p className="text-slate-500 text-sm py-4">No notes created for this student yet.</p>
                   ) : (
                     <div className="space-y-4 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-slate-200">
                       {timeline.notes.map((note) => {
@@ -166,10 +166,10 @@ export const StudentTimeline: React.FC = () => {
                         const noteSession = timeline.sessions?.find((s: any) => s.id === note.sessionId);
                         return (
                           <div key={note.id} className="relative pl-8 space-y-1">
-                            <div className="absolute left-1 top-1.5 w-5 h-5 rounded-full bg-indigo-600 border-4 border-white shadow-sm" />
+                            <div className="absolute left-1 top-1.5 w-5 h-5 rounded-full bg-indigo-600 border-4 border-white" />
                             <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-2">
                               <div className="flex justify-between items-start gap-2">
-                                <h4 className="font-bold text-slate-900 text-sm break-words min-w-0">{note.title}</h4>
+                                <h4 className="font-semibold text-slate-900 text-sm break-words min-w-0">{note.title}</h4>
                                 <span className="text-xs font-medium text-slate-500 shrink-0">{formatDate(date, timeZone)}</span>
                               </div>
                               <p className="text-slate-700 text-sm whitespace-pre-wrap break-words">{note.content}</p>
@@ -183,12 +183,12 @@ export const StudentTimeline: React.FC = () => {
                               )}
                               <div className="flex flex-wrap gap-1.5">
                                 {note.isDraft && (
-                                  <span className="inline-block px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-bold uppercase">
+                                  <span className="inline-block px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-2xs font-semibold">
                                     Draft
                                   </span>
                                 )}
                                 {note.isPrivate && (
-                                  <span className="inline-block px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold uppercase">
+                                  <span className="inline-block px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-2xs font-semibold">
                                     Private Counselor Note
                                   </span>
                                 )}

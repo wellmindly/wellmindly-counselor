@@ -190,7 +190,7 @@ export const Profile: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center space-x-3">
+        <h1 className="text-2xl font-semibold text-slate-900 flex items-center space-x-3">
           <UserIcon className="w-7 h-7 text-indigo-600" />
           <span>Counselor Profile & Account Settings</span>
         </h1>
@@ -214,8 +214,8 @@ export const Profile: React.FC = () => {
       )}
 
       {/* Clinical Profile Settings */}
-      <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6">
-        <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
+      <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
+        <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
           <Award className="w-5 h-5 text-indigo-600" />
           <span>Clinical & Professional Details</span>
         </h2>
@@ -233,7 +233,7 @@ export const Profile: React.FC = () => {
               required
               value={credentials}
               onChange={(e) => setCredentials(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -247,7 +247,7 @@ export const Profile: React.FC = () => {
               type="text"
               value={specializations}
               onChange={(e) => setSpecializations(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -262,7 +262,7 @@ export const Profile: React.FC = () => {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -275,7 +275,7 @@ export const Profile: React.FC = () => {
               id="profile-timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             >
               {timezoneOptionsFor(timezone).map((o) => (
                 <option key={o.value} value={o.value}>
@@ -293,7 +293,7 @@ export const Profile: React.FC = () => {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-5">
-              <div className="relative group w-20 h-20 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="relative group w-20 h-20 rounded-full border-2 border-indigo-200 overflow-hidden bg-indigo-50 flex items-center justify-center shrink-0">
                 {avatarUrl && !avatarLoadFailed ? (
                   <img
                     src={resolveAvatarUrl(avatarUrl)}
@@ -306,7 +306,7 @@ export const Profile: React.FC = () => {
                 )}
                 {uploadingAvatar && (
                   <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
-                    <span className="text-[10px] text-white font-bold animate-pulse">Uploading...</span>
+                    <span className="text-2xs text-white font-semibold animate-pulse">Uploading...</span>
                   </div>
                 )}
               </div>
@@ -315,7 +315,7 @@ export const Profile: React.FC = () => {
                 <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
                   <label
                     htmlFor="counselor-avatar-upload"
-                    className="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-sm transition-all flex items-center space-x-1.5"
+                    className="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl transition-all flex items-center space-x-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingAvatar ? 'Uploading Image...' : 'Upload Photo'}</span>
@@ -337,7 +337,7 @@ export const Profile: React.FC = () => {
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-2xs text-slate-500">
                   JPG, PNG, WebP or GIF, up to 15 MB (resized automatically). Professional high-resolution portrait recommended.
                 </p>
               </div>
@@ -351,7 +351,7 @@ export const Profile: React.FC = () => {
               rows={4}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
         </div>
@@ -360,7 +360,7 @@ export const Profile: React.FC = () => {
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center space-x-2 disabled:opacity-50"
+            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'Updating...' : 'Save Profile Details'}</span>
@@ -369,8 +369,8 @@ export const Profile: React.FC = () => {
       </form>
 
       {/* Account Credentials & Security Settings */}
-      <form onSubmit={handleSaveAccount} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6">
-        <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
+      <form onSubmit={handleSaveAccount} className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
+        <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
           <Lock className="w-5 h-5 text-indigo-600" />
           <span>Account & Security Settings</span>
         </h2>
@@ -402,9 +402,9 @@ export const Profile: React.FC = () => {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
-            <p className="text-xs text-slate-400 mt-1">This email is used to log in to the counselor portal.</p>
+            <p className="text-xs text-slate-500 mt-1">This email is used to log in to the counselor portal.</p>
           </div>
 
           <div className="md:col-span-2 pt-2 border-t border-slate-100">
@@ -420,7 +420,7 @@ export const Profile: React.FC = () => {
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Required if changing password"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -433,7 +433,7 @@ export const Profile: React.FC = () => {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Minimum 6 characters"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -446,7 +446,7 @@ export const Profile: React.FC = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter new password"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
         </div>
@@ -455,7 +455,7 @@ export const Profile: React.FC = () => {
           <button
             type="submit"
             disabled={accountSaving}
-            className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-lg shadow-slate-200 transition-all flex items-center space-x-2 disabled:opacity-50"
+            className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
             <span>{accountSaving ? 'Updating...' : 'Update Account & Security'}</span>
