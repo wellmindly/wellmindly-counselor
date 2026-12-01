@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Shield, Cookie, X, SlidersHorizontal, ExternalLink } from 'lucide-react';
 import {
   getConsent,
@@ -14,6 +14,25 @@ export function CookieConsentBanner() {
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const bannerRef = useRef<HTMLElement | null>(null);
+  const bannerVisible = showBanner && !showModal;
+
+  // The bar is fixed to the bottom, so reserve its height at the foot of the page:
+  // the last form action (Sign In) can always be scrolled clear of it.
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!bannerVisible || !el) return;
+    const apply = () => {
+      document.body.style.paddingBottom = `${Math.ceil(el.getBoundingClientRect().height) + 24}px`;
+    };
+    apply();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      document.body.style.paddingBottom = '';
+    };
+  }, [bannerVisible]);
 
   useEffect(() => {
     const existing = getConsent();
@@ -67,52 +86,58 @@ export function CookieConsentBanner() {
 
   return (
     <>
-      {showBanner && !showModal && (
+      {bannerVisible && (
         <aside
+          ref={bannerRef}
           role="region"
           aria-label="Cookie and Privacy Consent"
-          className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-4xl"
+          className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-4xl sm:bottom-4 sm:left-4 sm:right-4"
         >
-          <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xl backdrop-blur-md sm:p-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          {/* Compact on phones: it used to cover half the screen and the Sign In
+              button. The full wording is shown from the sm breakpoint up. */}
+          <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-md sm:p-5">
+            <div className="flex flex-col gap-2 sm:gap-3 md:flex-row md:items-center md:justify-between md:gap-6">
               <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 sm:flex">
                   <Cookie className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="space-y-1">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Counselor Portal &bull; Privacy & Telemetry
+                <div className="sm:space-y-1">
+                  <h2 className="sr-only text-sm font-semibold text-slate-900 sm:not-sr-only">
+                    Counselor Portal &bull; Privacy &amp; Telemetry
                   </h2>
                   <p className="text-xs leading-relaxed text-slate-600 max-w-2xl">
-                    WellMindly uses strictly necessary cookies for secure clinical authentication. With your permission, aggregate telemetry helps us improve portal stability and schedule workflows. We never record student clinical timelines or consultation notes.
+                    <span className="sm:hidden">Cookies keep you signed in. Analytics is optional.</span>
+                    <span className="hidden sm:inline">
+                      WellMindly uses strictly necessary cookies for secure clinical authentication. With your permission, aggregate telemetry helps us improve portal stability and schedule workflows. We never record student clinical timelines or consultation notes.
+                    </span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 sm:shrink-0">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 md:flex md:shrink-0 md:items-center">
                 <button
                   type="button"
                   onClick={() => setShowModal(true)}
-                  className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                  className="min-h-11 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer sm:border sm:border-slate-200 sm:bg-white"
                 >
-                  <span className="flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    Customize
+                  <span className="flex items-center justify-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    Options
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={handleRejectAll}
-                  className="min-h-11 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 cursor-pointer"
+                  className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 cursor-pointer"
                 >
-                  Reject Optional
+                  Essentials<span className="sr-only"> only, reject optional analytics</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 cursor-pointer"
+                  className="min-h-11 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 cursor-pointer"
                 >
-                  Accept All
+                  Accept all
                 </button>
               </div>
             </div>

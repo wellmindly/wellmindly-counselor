@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { resolveAvatarUrl } from '../api';
-import { LayoutDashboard, Calendar, Video, Users, User, LogOut, HeartHandshake, Shield } from 'lucide-react';
-import { openConsentPreferences } from '../lib/analytics';
+import { LayoutDashboard, Calendar, Video, Users, User, LogOut, HeartHandshake } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, profile, logout } = useAuth();
@@ -63,8 +62,9 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* Profile & Logout & Consent Preferences */}
-          <div className="flex items-center space-x-1 sm:space-x-3">
+          {/* Profile and Logout. Cookie preferences moved to the page footer so Logout
+              no longer sits next to a second icon button. */}
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               to="/profile"
               className="flex items-center space-x-3 group p-1 rounded-xl hover:bg-slate-50 transition-colors"
@@ -90,14 +90,6 @@ export const Navbar: React.FC = () => {
                 </span>
               </div>
             </Link>
-            <button
-              onClick={openConsentPreferences}
-              aria-label="Cookie & Privacy Preferences"
-              className="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-              title="Cookie & Privacy Preferences"
-            >
-              <Shield className="w-5 h-5" />
-            </button>
             <button
               onClick={logout}
               aria-label="Logout"
