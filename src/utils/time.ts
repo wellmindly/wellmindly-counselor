@@ -166,3 +166,29 @@ export const describeTimeZone = (tz?: string | null, at: Date = new Date()): str
   const zone = resolveTimeZone(tz);
   return isUtcZone(zone) ? 'UTC' : `${zone.replace(/_/g, ' ')} (${zoneAbbreviation(at, zone)})`;
 };
+
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+
+/** "6 min", "2 h 10 min", "3 days": a duration for countdowns. */
+const describeSpan = (ms: number): string => {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return mins % 60 ? `${hours} h ${mins % 60} min` : `${hours} h`;
+  return plural(Math.round(hours / 24), 'day');
+};
+
+/** Relative wording for a session: "Starts in 6 min", "Started 12 min ago", "Ended 2 h ago". */
+export const describeSessionTiming = (startMs: number, endMs: number, nowMs: number): string => {
+  if (nowMs < startMs) {
+    return startMs - nowMs < 60000 ? 'Starting now' : `Starts in ${describeSpan(startMs - nowMs)}`;
+  }
+  if (nowMs < endMs) return `Started ${describeSpan(nowMs - startMs)} ago`;
+  return `Ended ${describeSpan(nowMs - endMs)} ago`;
+};
+
+/** "Today, 5:08 PM" / "Yesterday, 6:04 AM" / "Mon 30 Nov, 6:04 AM". */
+export const formatDayAndClock = (iso: string, tz: string | null | undefined, nowMs: number): string => {
+  const day = formatDayHeading(iso, tz, nowMs).split(' · ')[0];
+  return `${day}, ${formatClock(iso, tz)}`;
+};
