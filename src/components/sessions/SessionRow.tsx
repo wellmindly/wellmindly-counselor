@@ -11,6 +11,7 @@ import {
   ChevronDown,
   MessageSquareText,
   Flag,
+  ClipboardCheck,
 } from 'lucide-react';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';
@@ -19,6 +20,8 @@ import {
   EVALUABLE_STATUSES,
   allowedStatusChanges,
   canJoin,
+  inJoinWindow,
+  meetingLinkOf,
   draftNotesOf,
   finalNotesOf,
   isCancelled,
@@ -126,12 +129,19 @@ export function SessionRow({
   // One primary action, by state.
   type Primary = { key: string; label: string; icon: React.ReactNode; run?: () => void; href?: string; tone: 'solid' | 'soft' };
   let primary: Primary | null = null;
+  // A second visible button for a completed session that has no engagement
+  // record yet: the "After session" sheet (engagement, risk concern).
+  let afterSession: Primary | null = null;
+  const meetingLink = meetingLinkOf(session);
+  // Inside the join window but the API has no room for it yet: say so rather
+  // than showing a Join button that opens the video host's home page.
+  const linkPending = !joinable && !meetingLink && bucket === 'upcoming' && inJoinWindow(session, nowMs);
   if (joinable && bucket === 'upcoming') {
     primary = {
       key: 'join',
       label: 'Join',
       icon: <Video className="w-4 h-4" aria-hidden="true" />,
-      href: session.meetingLink,
+      href: meetingLink ?? undefined,
       tone: 'solid',
     };
   } else if (bucket === 'needsNotes') {
@@ -154,6 +164,16 @@ export function SessionRow({
     }
   }
 
+  if (canGiveFeedback && session.status === 'COMPLETED' && (bucket === 'needsNotes' || bucket === 'past')) {
+    afterSession = {
+      key: 'after',
+      label: 'After session',
+      icon: <ClipboardCheck className="w-4 h-4" aria-hidden="true" />,
+      run: () => onFeedback(session),
+      tone: 'soft',
+    };
+  }
+
   const menu: RowMenuItem[] = [];
   if (!cancelled) {
     if (joinable && primary?.key !== 'join') {
@@ -161,7 +181,7 @@ export function SessionRow({
         key: 'join',
         label: 'Join meeting',
         icon: <Video className="w-4 h-4 text-slate-400" aria-hidden="true" />,
-        href: session.meetingLink,
+        href: meetingLink ?? undefined,
       });
     }
     if (primary?.key !== 'note') {
@@ -178,10 +198,10 @@ export function SessionRow({
       icon: <Mail className="w-4 h-4 text-slate-400" aria-hidden="true" />,
       onSelect: () => onEmail(session),
     });
-    if (canGiveFeedback) {
+    if (canGiveFeedback && !afterSession) {
       menu.push({
         key: 'feedback',
-        label: 'Session note: engagement',
+        label: 'After session: engagement and risk',
         icon: <Star className="w-4 h-4 text-slate-400" aria-hidden="true" />,
         onSelect: () => onFeedback(session),
       });
@@ -259,9 +279,10 @@ export function SessionRow({
             aria-hidden="true"
           />
         </button>
-        {primary && (
-          <div className="order-last basis-full pl-[5rem] pb-2 sm:order-none sm:basis-auto sm:pl-0 sm:pb-0">
-          {primary.href ? (
+        {(primary || afterSession || linkPending) && (
+          <div className="order-last basis-full pl-[5rem] pb-2 flex flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:pl-0 sm:pb-0">
+          {linkPending && <span className="min-h-11 inline-flex items-center text-sm font-medium text-amber-800">Link not ready yet</span>}
+          {primary && (primary.href ? (
             <a
               href={primary.href}
               target="_blank"
@@ -282,6 +303,17 @@ export function SessionRow({
               <span>{primary.label}</span>
               <span className="sr-only"> for {name}</span>
             </button>
+          ))}
+          {afterSession && (
+            <button
+              type="button"
+              onClick={afterSession.run}
+              className={`${primaryBase} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`}
+            >
+              {afterSession.icon}
+              <span>{afterSession.label}</span>
+              <span className="sr-only"> for {name}</span>
+            </button>
           )}
           </div>
         )}
@@ -293,12 +325,6 @@ export function SessionRow({
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
             <dt className="text-slate-500">When</dt>
             <dd className="text-slate-800">{formatSessionTime(session.startTime, timeZone, { utc: true })}</dd>
-            {session.student?.email && (
-              <>
-                <dt className="text-slate-500">Email</dt>
-                <dd className="text-slate-800 break-all">{session.student.email}</dd>
-              </>
-            )}
             {cancelled && session.cancellationReason && (
               <>
                 <dt className="text-slate-500">Reason</dt>

@@ -10,7 +10,7 @@ import { useNow } from '../lib/useNow';
 import { bucketOf, startOf } from '../utils/sessionState';
 import type { CounselorStatusChange, SessionBucket } from '../utils/sessionState';
 import { readFlagRiskResponse } from '../utils/riskFlag';
-import { Search, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Search, AlertCircle, CheckCircle2, X, Flag } from 'lucide-react';
 
 const STATUS_CHANGE_COPY: Record<
   CounselorStatusChange,
@@ -39,6 +39,13 @@ const STATUS_CHANGE_COPY: Record<
       `${name} will be emailed that the session on ${when} is cancelled, and the slot opens up again. This can't be undone.`,
   },
 };
+
+const ENGAGEMENT_OPTIONS = [
+  { value: 5, label: '5 - Excellent' },
+  { value: 4, label: '4 - Good' },
+  { value: 3, label: '3 - Moderate' },
+  { value: 2, label: '2 - Low engagement' },
+];
 
 const PAGE_SIZE = 15;
 
@@ -72,7 +79,9 @@ export const Sessions: React.FC = () => {
   const [sendingMail, setSendingMail] = useState(false);
 
   const [activeFeedbackSession, setActiveFeedbackSession] = useState<any | null>(null);
-  const [feedbackRating, setFeedbackRating] = useState<number>(5);
+  // No default: a pre-selected "5 - Excellent" saved a made-up rating with one tap.
+  const [feedbackRating, setFeedbackRating] = useState<number | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSummary, setFeedbackSummary] = useState('');
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
 
@@ -229,6 +238,11 @@ export const Sessions: React.FC = () => {
   const handleSubmitFeedback = async () => {
     if (!activeFeedbackSession) return;
     const session = activeFeedbackSession;
+    if (feedbackRating === null) {
+      setFeedbackError('Choose how engaged the student was before saving.');
+      return;
+    }
+    setFeedbackError(null);
     setSubmittingFeedback(true);
     setBannerMessage(null);
     setBannerError(null);
@@ -250,16 +264,16 @@ export const Sessions: React.FC = () => {
           alerted = false;
         }
         if (alerted) {
-          setBannerMessage('Engagement note saved. The Wellmindly team has been alerted and will follow up. If a student may be at risk, follow your safeguarding procedure now.');
+          setBannerMessage('Engagement saved. The Wellmindly team has been alerted and will follow up. If a student may be at risk, follow your safeguarding procedure now.');
         } else {
-          setBannerError('Engagement note saved, but we could not confirm the Wellmindly team was alerted. Follow your safeguarding procedure now, then use "Flag for urgent follow-up" on the session.');
+          setBannerError('Engagement saved, but we could not confirm the Wellmindly team was alerted. Follow your safeguarding procedure now, then use "Flag for urgent follow-up" on the session.');
         }
       } else {
-        setBannerMessage('Engagement note saved.');
+        setBannerMessage('Engagement saved.');
       }
-      fetchSessions();
+      fetchSessions(true);
     } catch (err: any) {
-      setBannerError(apiErrorMessage(err, 'Could not save the engagement note.'));
+      setFeedbackError(apiErrorMessage(err, 'Could not save. Please try again.'));
     } finally {
       setSubmittingFeedback(false);
     }
@@ -372,7 +386,8 @@ export const Sessions: React.FC = () => {
     },
     onFeedback: (session: any) => {
       setActiveFeedbackSession(session);
-      setFeedbackRating(5);
+      setFeedbackRating(null);
+      setFeedbackError(null);
       setFeedbackSummary('');
     },
     onStatus: openStatusAction,
@@ -747,78 +762,120 @@ export const Sessions: React.FC = () => {
         </Modal>
       )}
 
-      {/* Counselor's own engagement note (not the student's feedback) */}
-      {activeFeedbackSession && (
-        <Modal labelledBy="feedback-modal-title" onClose={() => setActiveFeedbackSession(null)}>
-            <h3 id="feedback-modal-title" className="text-lg font-semibold text-slate-900">
-              Session note: engagement ({activeFeedbackSession.student?.firstName})
-            </h3>
-            <p className="text-xs text-slate-500">
-              Your own record of how engaged the student was. Only you and Wellmindly admins see it; the student does not.
-              What the student says about the session shows on the session itself, under Student feedback.
+      {/* After session: the counselor's own engagement record (not the student's
+          feedback), with the risk flag one tap away. Hidden, not unmounted, while
+          the flag dialog is open so nothing typed here is lost. */}
+      {activeFeedbackSession && !flagSession && (
+        <Modal
+          labelledBy="feedback-modal-title"
+          onClose={() => !submittingFeedback && setActiveFeedbackSession(null)}
+          panelClassName="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-lg"
+        >
+          <h3 id="feedback-modal-title" className="text-lg font-semibold text-slate-900">
+            After session: {activeFeedbackSession.student?.firstName}
+          </h3>
+          <p className="text-xs text-slate-500">
+            Your own record of how engaged the student was. Only you and Wellmindly admins see it; the student does not.
+            This is separate from the session note, which you write with Write note.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFlagSession(activeFeedbackSession);
+              setFlagNote('');
+              setFlagError(null);
+            }}
+            className="w-full min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-sm font-semibold hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          >
+            <Flag className="w-4 h-4" aria-hidden="true" />
+            Flag a risk concern now
+          </button>
+
+          <fieldset aria-describedby={feedbackError ? 'feedback-rating-error' : undefined}>
+            <legend className="text-xs font-semibold text-slate-600 mb-1.5">Student engagement (choose one)</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {ENGAGEMENT_OPTIONS.map((o) => (
+                <label
+                  key={o.value}
+                  className="min-h-11 px-3 py-2 flex items-center gap-2 rounded-xl border border-slate-300 text-sm text-slate-800 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500"
+                >
+                  <input
+                    type="radio"
+                    name="engagement"
+                    value={o.value}
+                    checked={feedbackRating === o.value}
+                    onChange={() => {
+                      setFeedbackRating(o.value);
+                      setFeedbackError(null);
+                    }}
+                    className="w-4 h-4 accent-indigo-600"
+                  />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+              <label className="col-span-2 min-h-11 px-3 py-2 flex items-center gap-2 rounded-xl border border-rose-300 text-sm text-rose-900 cursor-pointer has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-rose-500">
+                <input
+                  type="radio"
+                  name="engagement"
+                  value={1}
+                  checked={feedbackRating === 1}
+                  aria-describedby={feedbackRating === 1 ? 'feedback-risk-guidance' : undefined}
+                  onChange={() => {
+                    setFeedbackRating(1);
+                    setFeedbackError(null);
+                  }}
+                  className="w-4 h-4 accent-rose-600"
+                />
+                <span>1 - Risk: needs immediate follow-up</span>
+              </label>
+            </div>
+          </fieldset>
+          {feedbackError && (
+            <p id="feedback-rating-error" role="alert" className="text-xs font-medium text-rose-700">
+              {feedbackError}
             </p>
-            <div>
-              <label htmlFor="feedback-rating" className="block text-xs font-semibold text-slate-600 mb-1">Student engagement (1 to 5)</label>
-              <select
-                id="feedback-rating"
-                value={feedbackRating}
-                onChange={(e) => setFeedbackRating(parseInt(e.target.value))}
-                aria-describedby={feedbackRating === 1 ? 'feedback-risk-guidance' : undefined}
-                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base"
-              >
-                <option value={5}>5 - Excellent</option>
-                <option value={4}>4 - Good</option>
-                <option value={3}>3 - Moderate</option>
-                <option value={2}>2 - Low engagement</option>
-                <option value={1}>1 - Risk / needs immediate follow-up</option>
-              </select>
+          )}
+          {feedbackRating === 1 && (
+            <div
+              id="feedback-risk-guidance"
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 space-y-1"
+            >
+              <p className="font-semibold">If a student may be at risk, follow your safeguarding procedure now.</p>
+              <p>
+                Crisis helplines:{' '}
+                <a href="https://wellmindly.com/crisis" target="_blank" rel="noreferrer" className="font-semibold underline">
+                  wellmindly.com/crisis
+                </a>
+              </p>
+              <p>Saving this rating also alerts the Wellmindly team, who will follow up.</p>
             </div>
-            {feedbackRating === 1 && (
-              <div
-                id="feedback-risk-guidance"
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 space-y-1"
-              >
-                <p className="font-semibold">
-                  If a student may be at risk, follow your safeguarding procedure now.
-                </p>
-                <p>
-                  Crisis helplines:{' '}
-                  <a
-                    href="https://wellmindly.com/crisis"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold underline"
-                  >
-                    wellmindly.com/crisis
-                  </a>
-                </p>
-                <p>Saving this rating also alerts the Wellmindly team, who will follow up.</p>
-              </div>
-            )}
-            <textarea
-              rows={4}
-              value={feedbackSummary}
-              onChange={(e) => setFeedbackSummary(e.target.value)}
-              aria-label="Engagement note"
-              placeholder="Add anything worth remembering about this session..."
-              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <div className="flex justify-end space-x-3 pt-2">
-              <button
-                onClick={() => setActiveFeedbackSession(null)}
-                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmitFeedback}
-                disabled={submittingFeedback}
-                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
-              >
-                {submittingFeedback ? 'Saving...' : 'Save engagement note'}
-              </button>
-            </div>
+          )}
+          <textarea
+            rows={3}
+            value={feedbackSummary}
+            onChange={(e) => setFeedbackSummary(e.target.value)}
+            aria-label="Engagement note"
+            placeholder="Anything worth remembering about how the session went (optional)"
+            className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <div className="flex justify-end space-x-3 pt-1">
+            <button
+              onClick={() => setActiveFeedbackSession(null)}
+              disabled={submittingFeedback}
+              className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmitFeedback}
+              disabled={submittingFeedback}
+              className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {submittingFeedback ? 'Saving...' : 'Save'}
+            </button>
+          </div>
         </Modal>
       )}
     </div>

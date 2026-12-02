@@ -22,8 +22,14 @@ export function CookieConsentBanner() {
   useEffect(() => {
     const el = bannerRef.current;
     if (!bannerVisible || !el) return;
+    const root = document.documentElement;
     const apply = () => {
-      document.body.style.paddingBottom = `${Math.ceil(el.getBoundingClientRect().height) + 24}px`;
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      document.body.style.paddingBottom = `${height + 24}px`;
+      // Anything that pops open near the foot of the page (the row "..." menu)
+      // reads this to stay clear of the bar, and scrollIntoView honours the padding.
+      root.style.setProperty('--bottom-obstruction', `${height + 24}px`);
+      root.style.scrollPaddingBottom = `${height + 24}px`;
     };
     apply();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
@@ -31,6 +37,8 @@ export function CookieConsentBanner() {
     return () => {
       ro?.disconnect();
       document.body.style.paddingBottom = '';
+      root.style.removeProperty('--bottom-obstruction');
+      root.style.scrollPaddingBottom = '';
     };
   }, [bannerVisible]);
 

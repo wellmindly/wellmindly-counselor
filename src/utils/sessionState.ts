@@ -66,12 +66,31 @@ export const bucketOf = (s: SessionLike, nowMs: number): SessionBucket => {
   return 'past';
 };
 
+/**
+ * The meeting link if it is one a person can actually join, otherwise null.
+ * An absent link, or one that only names the video host with no room (the API
+ * used to send "https://meet.jit.si/" for a session without a room), would open
+ * the host's home page, so both read as "no link yet".
+ */
+export const meetingLinkOf = (s: Pick<SessionLike, 'meetingLink'>): string | null => {
+  const raw = typeof s.meetingLink === 'string' ? s.meetingLink.trim() : '';
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.pathname.replace(/\//g, '') === '') return null;
+  } catch {
+    return null;
+  }
+  return raw;
+};
+
+/** True while the join window is open for a session that is still going to happen. */
+export const inJoinWindow = (s: SessionLike, nowMs: number): boolean =>
+  LIVE_STATUSES.includes(s.status) && nowMs >= startOf(s) - JOIN_OPENS_MS && nowMs <= endOf(s) + JOIN_CLOSES_MS;
+
 /** True while the Join link is worth showing (live status, link present, inside the window). */
-export const canJoin = (s: SessionLike, nowMs: number): boolean =>
-  Boolean(s.meetingLink) &&
-  LIVE_STATUSES.includes(s.status) &&
-  nowMs >= startOf(s) - JOIN_OPENS_MS &&
-  nowMs <= endOf(s) + JOIN_CLOSES_MS;
+export const canJoin = (s: SessionLike, nowMs: number): boolean => meetingLinkOf(s) !== null && inJoinWindow(s, nowMs);
 
 /* Status changes a counselor may make, mirroring PATCH /me/sessions/:id/status:
      CONFIRMED | IN_PROGRESS -> COMPLETED  (after the start time)

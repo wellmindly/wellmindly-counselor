@@ -4,7 +4,6 @@ interface StudentRef {
   id: string;
   firstName?: string;
   lastName?: string;
-  email?: string;
 }
 
 type SessionWithStudent = SessionLike & { student?: StudentRef | null };

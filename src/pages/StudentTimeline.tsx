@@ -126,7 +126,6 @@ export const StudentTimeline: React.FC = () => {
                   </div>
                   <div className="truncate">
                     <p className="font-semibold text-sm truncate">{st.firstName} {st.lastName}</p>
-                    <p className="text-slate-500 text-xs truncate">{st.email}</p>
                   </div>
                 </button>
               ))}
@@ -142,7 +141,6 @@ export const StudentTimeline: React.FC = () => {
                     <h2 className="text-xl font-semibold text-slate-900">
                       {timeline.student?.firstName} {timeline.student?.lastName}
                     </h2>
-                    <p className="text-slate-500 text-xs truncate">{timeline.student?.email}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-xs font-semibold text-slate-500 block">Sessions</span>

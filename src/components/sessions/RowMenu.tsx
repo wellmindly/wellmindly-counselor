@@ -38,7 +38,9 @@ export function RowMenu({ label, items }: RowMenuProps) {
     if (!open && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       const needed = items.length * ITEM_HEIGHT + 16;
-      setUp(window.innerHeight - rect.bottom < needed && rect.top > needed);
+      // The cookie bar (when showing) covers the foot of the screen; count it as not there.
+      const covered = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-obstruction')) || 0;
+      setUp(window.innerHeight - covered - rect.bottom < needed && rect.top > needed);
     }
     setOpen((o) => !o);
   };
@@ -51,7 +53,10 @@ export function RowMenu({ label, items }: RowMenuProps) {
   useEffect(() => {
     if (!open) return;
     const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
-    first?.focus();
+    first?.focus({ preventScroll: true });
+    // Bring the whole menu into view, clear of the cookie bar (scroll-padding-bottom).
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    wrapRef.current?.querySelector<HTMLElement>('[role="menu"]')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
     const onPointerDown = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
