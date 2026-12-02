@@ -290,6 +290,10 @@ export const Sessions: React.FC = () => {
       const res = await api.post(`/counselors/me/sessions/${flagSession.id}/flag-risk`, note ? { note } : {});
       const outcome = readFlagRiskResponse(res.data);
       setFlagSession(null);
+      /* Once the flag is recorded, close the After session sheet too, so it
+         does not reappear over the confirmation banner. If the flag was not
+         confirmed, the sheet stays so what was typed is not lost. */
+      if (outcome.alerted) setActiveFeedbackSession(null);
       if (!outcome.alerted) {
         setBannerError('We could not confirm the flag was recorded. Follow your safeguarding procedure now and try again.');
       } else if (outcome.emailUnconfirmed) {
@@ -763,8 +767,9 @@ export const Sessions: React.FC = () => {
       )}
 
       {/* After session: the counselor's own engagement record (not the student's
-          feedback), with the risk flag one tap away. Hidden, not unmounted, while
-          the flag dialog is open so nothing typed here is lost. */}
+          feedback), with the risk flag one tap away. It is not rendered while the flag
+          dialog is open, but its state is kept, so nothing typed here is lost if the
+          flag fails. A recorded flag closes it (see handleFlag). */}
       {activeFeedbackSession && !flagSession && (
         <Modal
           labelledBy="feedback-modal-title"
