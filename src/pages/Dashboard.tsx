@@ -15,7 +15,7 @@ import {
 import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
-import { bucketOf, canJoin, endOf, isCancelled, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
+import { bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
 
 const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
   const hour = Number(
@@ -130,7 +130,7 @@ export const Dashboard: React.FC = () => {
                 </div>
                 {canJoin(next, nowMs) ? (
                   <a
-                    href={next.meetingLink}
+                    href={meetingLinkOf(next) ?? undefined}
                     target="_blank"
                     rel="noreferrer"
                     className="min-h-12 px-6 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
@@ -138,6 +138,8 @@ export const Dashboard: React.FC = () => {
                     <Video className="w-5 h-5" aria-hidden="true" />
                     Join<span className="sr-only"> session with {studentName(next)}</span>
                   </a>
+                ) : inJoinWindow(next, nowMs) ? (
+                  <p className="text-sm font-medium text-amber-800 shrink-0">Link not ready yet</p>
                 ) : (
                   <p className="text-sm text-slate-500 shrink-0">
                     Join opens at {formatClock(new Date(startOf(next) - JOIN_OPENS_MS), timeZone)}

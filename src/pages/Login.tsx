@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api, apiErrorMessage } from '../api';
+import { api, apiErrorMessage, SESSION_EXPIRED_FLAG, SESSION_EXPIRED_MESSAGE } from '../api';
 import { Lock, Mail, HeartHandshake, AlertCircle, ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -12,6 +12,22 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Set by the API client when a dead token sent us here. Read once on arrival
+  // and removed in an effect, so a plain visit to /login never shows it.
+  const [expired, setExpired] = useState(() => {
+    try {
+      return sessionStorage.getItem(SESSION_EXPIRED_FLAG) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(SESSION_EXPIRED_FLAG);
+    } catch {
+      /* nothing to clear */
+    }
+  }, []);
 
   // Forgot password state
   const [forgotEmail, setForgotEmail] = useState('');
@@ -25,6 +41,7 @@ export const Login: React.FC = () => {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setExpired(false);
     setLoading(true);
 
     try {
@@ -90,6 +107,13 @@ export const Login: React.FC = () => {
               <h1 className="text-2xl font-semibold text-slate-900">Counselor Portal</h1>
               <p className="text-slate-500 text-sm mt-1 [@media(max-height:699px)]:hidden">Log in to manage your appointments and sessions</p>
             </div>
+
+            {expired && !error && (
+              <div role="status" className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start space-x-3 text-amber-900 text-sm">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <span>{SESSION_EXPIRED_MESSAGE}</span>
+              </div>
+            )}
 
             {error && (
               <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start space-x-3 text-rose-700 text-sm">

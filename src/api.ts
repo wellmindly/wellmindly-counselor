@@ -47,6 +47,10 @@ api.interceptors.request.use((config) => {
  */
 export const SESSION_EXPIRED_EVENT = 'counselor:session-expired';
 
+/** Set when a dead token forces a sign-out, so the login screen can say why. */
+export const SESSION_EXPIRED_FLAG = 'counselor_session_expired';
+export const SESSION_EXPIRED_MESSAGE = 'Your session expired, please sign in again.';
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -56,6 +60,11 @@ api.interceptors.response.use(
     // from /login with a wrong password must stay an inline form error.
     if (status === 401 && hadToken && localStorage.getItem('counselor_token')) {
       localStorage.removeItem('counselor_token');
+      try {
+        sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1');
+      } catch {
+        /* storage blocked: the redirect still happens, just without the message */
+      }
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
     return Promise.reject(error);
