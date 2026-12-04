@@ -161,7 +161,6 @@ export const Profile: React.FC = () => {
         payload.email = email.trim();
       }
       if (newPassword) {
-        payload.currentPassword = currentPassword;
         payload.newPassword = newPassword;
       }
 
@@ -170,6 +169,15 @@ export const Profile: React.FC = () => {
         setAccountSaving(false);
         return;
       }
+
+      // The API needs the current password for an email change as well as a
+      // password change.
+      if (!currentPassword) {
+        setAccountError('Enter your current password to change your email or password.');
+        setAccountSaving(false);
+        return;
+      }
+      payload.currentPassword = currentPassword;
 
       const res = await api.put('/counselors/me/account', payload);
 
@@ -408,7 +416,8 @@ export const Profile: React.FC = () => {
           </div>
 
           <div className="md:col-span-2 pt-2 border-t border-slate-100">
-            <h3 className="text-sm font-semibold text-slate-800 mb-3">Change Password (Optional)</h3>
+            <h3 className="text-sm font-semibold text-slate-800 mb-1">Change Password (Optional)</h3>
+            <p className="text-xs text-slate-500 mb-3">Your current password is needed to change your login email or password.</p>
           </div>
 
           <div>
@@ -419,7 +428,7 @@ export const Profile: React.FC = () => {
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Required if changing password"
+              placeholder="Required to change email or password"
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
