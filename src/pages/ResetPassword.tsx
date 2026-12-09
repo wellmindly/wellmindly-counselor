@@ -71,8 +71,8 @@ export const ResetPassword: React.FC = () => {
     e.preventDefault();
     setSubmitError(null);
 
-    if (password.length < 6) {
-      setSubmitError('Password must be at least 6 characters long.');
+    if (password.length < 8) {
+      setSubmitError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -192,7 +192,7 @@ export const ResetPassword: React.FC = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    placeholder="At least 8 characters"
                     className="w-full pl-11 pr-11 min-h-12 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base"
                   />
                   <button
