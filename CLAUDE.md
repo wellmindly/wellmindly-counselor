@@ -6,7 +6,7 @@ write session notes, view per-student history, and edit their profile. Part of t
 
 ## Stack
 React 19, TypeScript ~6, Vite 8, Tailwind v4 (`@tailwindcss/vite`, no tailwind.config), react-router-dom 7, axios, lucide-react.
-Lint is oxlint (`.oxlintrc.json`). No test runner is installed.
+Lint is oxlint (`.oxlintrc.json`). Unit tests: `npm test` (node --test). Browser tests: `e2e-ci/` (Playwright, API mocked, never touches a backend), run with `npm run e2e:ci` after a build.
 
 ## Commands
 ```bash
