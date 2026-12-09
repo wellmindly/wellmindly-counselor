@@ -155,6 +155,12 @@ export const Profile: React.FC = () => {
       return;
     }
 
+    if (newPassword && newPassword.length < 8) {
+      setAccountError('New password must be at least 8 characters long.');
+      setAccountSaving(false);
+      return;
+    }
+
     try {
       const payload: any = {};
       if (email && email.trim().toLowerCase() !== user?.email.toLowerCase()) {
@@ -441,7 +447,7 @@ export const Profile: React.FC = () => {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
