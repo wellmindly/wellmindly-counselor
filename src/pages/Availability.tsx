@@ -5,6 +5,7 @@ import { describeTimeZone, dayKeyInZone, formatClock, formatDate, formatTimeRang
 import {
   bookableSlots,
   formatMinutes,
+  hasNoHours,
   rulesFromWeek,
   sameWeek,
   validateRanges,
@@ -62,7 +63,6 @@ export const Availability: React.FC = () => {
 
   // Weekly hours -----------------------------------------------------------
   const savedRules = useMemo(() => toRules(profile?.availabilities), [profile]);
-  const hasSavedRules = savedRules.length > 0;
   const savedWeek = useMemo(() => weekFromRules(savedRules, offset), [savedRules, offset]);
   const [draft, setDraft] = useState<WeekHours | null>(null);
   const [savingWeek, setSavingWeek] = useState(false);
@@ -239,8 +239,9 @@ export const Availability: React.FC = () => {
     }
   };
 
-  const defaultNote = !hasSavedRules && profile
-    ? 'You have not set weekly hours yet, so students currently see the platform default, 8:00 AM to 6:00 PM UTC. The hours below show that default in your time.'
+  // A day with no hours is closed, so a counselor with none is not bookable at all.
+  const noHoursNote = profile && hasNoHours(savedRules) && !dirty
+    ? 'Students cannot book you yet: every day is closed. Turn on the days you work, set the hours, then save.'
     : null;
 
   return (
@@ -255,7 +256,7 @@ export const Availability: React.FC = () => {
       <section aria-labelledby="weekly-title" className={`${card} p-5 sm:p-6`}>
         <h2 id="weekly-title" className="text-base font-semibold text-slate-900">Weekly hours</h2>
         <p className="text-sm text-slate-600 mt-1">
-          The hours students can book you each week. Blocking a date below does not change these.
+          The hours students can book you each week. Days that are off are closed. Blocking a date below does not change these.
         </p>
 
         {profileLoading ? (
@@ -268,7 +269,7 @@ export const Availability: React.FC = () => {
           </div>
         ) : (
           <>
-            {defaultNote && <p className="mt-3 text-xs text-slate-600 bg-slate-50 rounded-xl p-3">{defaultNote}</p>}
+            {noHoursNote && <p role="status" className="mt-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">{noHoursNote}</p>}
             <div className="mt-2">
               <WeeklyHoursEditor week={week} onChange={setDraft} disabled={savingWeek} />
             </div>

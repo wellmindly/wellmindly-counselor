@@ -6,9 +6,9 @@
  *  - A rule is { dayOfWeek, startTime, endTime } in UTC, dayOfWeek being the UTC
  *    weekday (0 = Sunday). Slots are one hour long, counted from startTime, and
  *    a slot is only offered when it ends on or before endTime.
- *  - A UTC weekday with no rule at all falls back to 08:00-18:00 UTC. So "off"
- *    cannot be an empty day: it is stored as a rule too short to hold a slot
- *    (OFF_RULE below).
+ *  - A UTC weekday with no rule at all is closed: no slots. (Older backends
+ *    fell back to 08:00-18:00 UTC there, so an "off" day is still stored as a
+ *    rule too short to hold a slot, OFF_RULE below, which is closed under both.)
  *  - endTime must be HH:MM up to 23:59, so a slot ending exactly at UTC midnight
  *    cannot be stored. Those hours are reported as `dropped`, never silently lost.
  *
@@ -34,9 +34,6 @@ export type WeekHours = Range[][];
 export const SLOT_MINUTES = 60;
 const DAY = 1440;
 const WEEK = 7 * DAY;
-
-/** What the slot generator uses for a UTC weekday that has no rule. */
-export const DEFAULT_RULE = { start: 8 * 60, end: 18 * 60 };
 
 /** Stored for a day with no hours: valid for the API, too short for a 1-hour slot. */
 export const OFF_RULE = { startTime: '00:00', endTime: '00:30' };
@@ -79,9 +76,8 @@ export const formatMinutes = (minutes: number): string => {
 
 /** Start of every one-hour slot the server offers for a UTC weekday, in minutes from UTC midnight. */
 const slotStartsForUtcDay = (rulesOfDay: Rule[] | undefined): number[] => {
-  const windows = rulesOfDay && rulesOfDay.length > 0
-    ? rulesOfDay.map((r) => ({ start: toMinutes(r.startTime), end: toMinutes(r.endTime) }))
-    : [DEFAULT_RULE];
+  // No rule for the day means closed.
+  const windows = (rulesOfDay || []).map((r) => ({ start: toMinutes(r.startTime), end: toMinutes(r.endTime) }));
   const out: number[] = [];
   for (const w of windows) {
     for (let t = w.start; t + SLOT_MINUTES <= w.end; t += SLOT_MINUTES) out.push(t);
@@ -97,7 +93,7 @@ const groupByDay = (rules: Rule[]): Map<number, Rule[]> => {
 
 /**
  * The slots the server offers, as instants, for [fromMs, toMs): same rules as
- * the backend (per-UTC-day rules, default hours for a day without any rule).
+ * the backend (per-UTC-day rules; a day without any rule is closed).
  */
 export const bookableSlots = (rules: Rule[], fromMs: number, toMs: number): { start: number; end: number }[] => {
   const byDay = groupByDay(rules);
@@ -203,3 +199,10 @@ export const sameWeek = (a: WeekHours, b: WeekHours): boolean => {
   const norm = (w: WeekHours) => JSON.stringify(w.map((d) => [...d].sort((x, y) => x.start - y.start)));
   return norm(a) === norm(b);
 };
+
+/** True when the stored rules offer no bookable hour in any week. */
+export const hasNoHours = (rules: Rule[]): boolean => weekFromRules(rules, 0).every((d) => d.length === 0);
+
+/** Week with `from`'s hours copied onto each day in `to` (local weekdays, 0 = Sunday). */
+export const copyDayTo = (week: WeekHours, from: number, to: number[]): WeekHours =>
+  week.map((ranges, day) => (to.includes(day) && day !== from ? week[from].map((r) => ({ ...r })) : ranges));

@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bookableSlots,
+  copyDayTo,
   emptyWeek,
+  hasNoHours,
   formatMinutes,
   rulesFromWeek,
   validateRanges,
@@ -22,11 +24,35 @@ test('zone offsets', () => {
   assert.equal(zoneOffsetMinutes('UTC'), 0);
 });
 
-test('no stored rules reads as the server default, 08:00-18:00 UTC, every day', () => {
+test('no stored rules reads as closed every day', () => {
   const week = weekFromRules([], IST);
-  // 08:00 UTC is 13:30 in Kolkata; 18:00 UTC is 23:30.
-  assert.deepEqual(week[2], [{ start: 13 * 60 + 30, end: 23 * 60 + 30 }]);
-  assert.equal(week.filter((d) => d.length === 1).length, 7);
+  assert.equal(week.every((d) => d.length === 0), true);
+  assert.equal(hasNoHours([]), true);
+  assert.deepEqual(bookableSlots([], Date.UTC(2026, 11, 7), Date.UTC(2026, 11, 14)), []);
+});
+
+test('a weekday without a rule is closed while the others keep their hours', () => {
+  const rules: Rule[] = [{ dayOfWeek: 1, startTime: '09:00', endTime: '11:00' }];
+  const week = weekFromRules(rules, 0);
+  assert.deepEqual(week[1], [{ start: 540, end: 660 }]);
+  assert.equal(week.filter((d) => d.length > 0).length, 1);
+  assert.equal(hasNoHours(rules), false);
+  // Only off markers: nothing bookable.
+  assert.equal(hasNoHours(rulesFromWeek(emptyWeek(), IST).rules), true);
+});
+
+test('copying a day replaces the target days and leaves the rest alone', () => {
+  const week = emptyWeek();
+  week[1] = [{ start: 540, end: 720 }, { start: 780, end: 1020 }];
+  week[3] = [{ start: 600, end: 660 }];
+  week[6] = [{ start: 480, end: 540 }];
+  const copied = copyDayTo(week, 1, [1, 2, 3, 4, 5]);
+  for (const d of [1, 2, 3, 4, 5]) assert.deepEqual(copied[d], week[1]);
+  assert.deepEqual(copied[6], week[6]);
+  assert.deepEqual(copied[0], []);
+  // A copy, not shared objects: editing one day leaves the source alone.
+  copied[2][0].start = 0;
+  assert.equal(week[1][0].start, 540);
 });
 
 test('Mon-Fri 9-17 in Kolkata is stored as 03:30-11:30 UTC on those days, other days off', () => {
@@ -40,7 +66,7 @@ test('Mon-Fri 9-17 in Kolkata is stored as 03:30-11:30 UTC on those days, other 
   assert.deepEqual(rules.find((r) => r.dayOfWeek === 6), { dayOfWeek: 6, startTime: '00:00', endTime: '00:30' });
 });
 
-test('off days stay off: the marker rule yields no slots and blocks the 08-18 default', () => {
+test('off days stay off: the marker rule yields no slots', () => {
   const week = emptyWeek();
   week[1] = [{ start: 9 * 60, end: 12 * 60 }];
   const { rules } = rulesFromWeek(week, 0);
