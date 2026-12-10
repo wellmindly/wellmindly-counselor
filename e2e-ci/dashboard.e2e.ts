@@ -1,0 +1,153 @@
+import { test, expect } from "./fixtures";
+import type { ApiMock } from "./fixtures";
+
+/* ============================================================================
+   Dashboard: what a counselor needs in the minutes before a session. Next up
+   carries the context from their own earlier sessions with that student, and
+   every session whose room is open today can be joined from here.
+   ========================================================================= */
+
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+const iso = (ms: number) => new Date(ms).toISOString();
+const riley = { id: "ci-st-riley", firstName: "Riley", lastName: "Shah" };
+const morgan = { id: "ci-st-morgan", firstName: "Morgan", lastName: "Iyer" };
+
+function session(id: string, student: typeof riley, start: number, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    status: "CONFIRMED",
+    startTime: iso(start),
+    endTime: iso(start + 60 * MIN),
+    meetingLink: `https://meet.jit.si/wellmindly-counseling-${id}`,
+    student,
+    notes: [],
+    studentFeedback: null,
+    counselorFeedback: null,
+    ...extra,
+  };
+}
+
+function mockSessions(api: ApiMock, data: unknown[]) {
+  api.json("GET", "/v1/counselors/me/sessions", { success: true, data });
+}
+
+test("Next up shows the session number, last engagement and the last final note", async ({ page, api, signIn, pageErrors }) => {
+  const now = Date.now();
+  const next = session("ci-next", riley, now + 30 * MIN);
+  mockSessions(api, [
+    next,
+    session("ci-p1", riley, now - 14 * DAY, {
+      status: "COMPLETED",
+      notes: [{ id: "n1", sessionId: "ci-p1", title: "Intake", content: "Workload and sleep.", isDraft: false, createdAt: iso(now - 14 * DAY) }],
+    }),
+    session("ci-p2", riley, now - 7 * DAY, {
+      status: "COMPLETED",
+      counselorFeedback: { id: "cf", rating: 4, summaryNote: "", createdAt: iso(now - 7 * DAY) },
+      notes: [
+        { id: "n2", sessionId: "ci-p2", title: "Weekly plan", content: "Agreed to try a weekly plan.", isDraft: false, createdAt: iso(now - 7 * DAY) },
+        { id: "n3", sessionId: "ci-p2", title: "Unfinished", content: "DRAFT TEXT", isDraft: true, createdAt: iso(now - 6 * DAY) },
+      ],
+    }),
+    session("ci-cancelled", riley, now - 2 * DAY, { status: "CANCELLED_BY_STUDENT" }),
+    // Morgan was seen more recently, so Morgan heads the Students list and the
+    // link has to pick Riley on purpose.
+    session("ci-morgan", morgan, now - DAY, { status: "COMPLETED" }),
+  ]);
+  api.json("GET", `/v1/counselors/me/students/${riley.id}/timeline`, {
+    success: true,
+    data: { student: riley, sessions: [], notes: [] },
+  });
+  await signIn();
+  await page.goto("/");
+
+  const prep = page.getByLabel("Before your session with Riley Shah");
+  await expect(prep).toContainText("Session 3 with Riley");
+  await expect(prep).toContainText("Engagement last time: Good (4 of 5)");
+  await expect(prep).toContainText("Your last note: Weekly plan");
+  await expect(prep).toContainText("Agreed to try a weekly plan.");
+  await expect(prep).not.toContainText("DRAFT TEXT");
+
+  await prep.getByRole("link", { name: "Open Riley's history" }).click();
+  await expect(page).toHaveURL(/\/students\?student=ci-st-riley$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Riley Shah" })).toBeVisible();
+  expect(api.count("GET", `/v1/counselors/me/students/${riley.id}/timeline`)).toBeGreaterThan(0);
+  expect(api.count("GET", `/v1/counselors/me/students/${morgan.id}/timeline`)).toBe(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test("a risk rating last time is called out", async ({ page, api, signIn }) => {
+  const now = Date.now();
+  mockSessions(api, [
+    session("ci-next", riley, now + 30 * MIN),
+    session("ci-p1", riley, now - 7 * DAY, {
+      status: "COMPLETED",
+      counselorFeedback: { id: "cf", rating: 1, summaryNote: "", createdAt: iso(now - 7 * DAY) },
+    }),
+  ]);
+  await signIn();
+  await page.goto("/");
+  await expect(page.getByLabel("Before your session with Riley Shah")).toContainText("Engagement last time: Risk flagged");
+});
+
+test("a first session says so and offers no history link", async ({ page, api, signIn }) => {
+  mockSessions(api, [session("ci-next", riley, Date.now() + 30 * MIN)]);
+  await signIn();
+  await page.goto("/");
+  const prep = page.getByLabel("Before your session with Riley Shah");
+  await expect(prep).toHaveText("First session with Riley.");
+  await expect(prep.getByRole("link")).toHaveCount(0);
+});
+
+test("back-to-back: the second session can be joined from Today while the first is still Next up", async ({ page, api, signIn }) => {
+  const now = Date.now();
+  const d = new Date(now);
+  // Morgan's session must fall on today's date (UTC) to be listed under Today.
+  test.skip(now + 10 * MIN > Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + DAY, "too close to midnight UTC");
+  // Riley started 55 minutes ago (ends in 5); Morgan starts in 5 minutes.
+  const first = session("ci-first", riley, now - 55 * MIN);
+  const second = session("ci-second", morgan, now + 5 * MIN);
+  mockSessions(api, [first, second]);
+  await signIn();
+  await page.goto("/");
+
+  await expect(page.getByRole("link", { name: "Join session with Riley Shah" })).toHaveAttribute("href", first.meetingLink);
+  const today = page.getByRole("region", { name: "Today" });
+  await expect(today.getByRole("link", { name: "Join session with Morgan Iyer" })).toHaveAttribute("href", second.meetingLink);
+
+  // The student's name opens that session on the Sessions page.
+  await today.getByRole("link", { name: "Morgan Iyer", exact: true }).click();
+  await expect(page).toHaveURL(/\/sessions\?session=ci-second$/);
+});
+
+test("Today shows no Join for a later session whose room is not open yet", async ({ page, api, signIn }) => {
+  const now = Date.now();
+  const startOfDayUtc = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
+  // Pick two times later today but keep the test independent of the clock: if
+  // the day is nearly over there is no "later today", so skip.
+  test.skip(now + 3 * 60 * MIN > startOfDayUtc + DAY, "too close to midnight UTC for a later-today session");
+  mockSessions(api, [session("ci-a", riley, now + 30 * MIN), session("ci-b", morgan, now + 2 * 60 * MIN)]);
+  await signIn();
+  await page.goto("/");
+  const today = page.getByRole("region", { name: "Today" });
+  await expect(today.getByText("Morgan Iyer")).toBeVisible();
+  await expect(today.getByRole("link", { name: /^Join/ })).toHaveCount(0);
+});
+
+test("a session waiting for a note opens on the Sessions page, which links to the student's history", async ({ page, api, signIn }) => {
+  const now = Date.now();
+  mockSessions(api, [session("ci-ended", morgan, now - 3 * 60 * MIN)]);
+  api.json("GET", `/v1/counselors/me/students/${morgan.id}/timeline`, {
+    success: true,
+    data: { student: morgan, sessions: [], notes: [] },
+  });
+  await signIn();
+  await page.goto("/");
+
+  await page.getByRole("region", { name: "Needs attention" }).getByRole("link", { name: "Morgan Iyer" }).click();
+  await expect(page).toHaveURL(/\/sessions\?session=ci-ended$/);
+  // Opened from a link, the row is expanded.
+  await page.getByRole("link", { name: "All notes and sessions with Morgan" }).click();
+  await expect(page).toHaveURL(/\/students\?student=ci-st-morgan$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Morgan Iyer" })).toBeVisible();
+});

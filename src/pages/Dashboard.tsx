@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Video, ArrowRight, AlertCircle, Star } from 'lucide-react';
+import { Video, ArrowRight, AlertCircle, Star, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage } from '../api';
 import {
@@ -15,6 +15,7 @@ import {
 import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
+import { ENGAGEMENT_WORDS, prepFor } from '../utils/sessionPrep';
 import { bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
 
 const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
@@ -79,6 +80,9 @@ export const Dashboard: React.FC = () => {
     const needs = sessions.filter((s) => bucketOf(s, nowMs) === 'needsNotes').sort((a, b) => startOf(b) - startOf(a));
     return { next: nextSession, today: todays, needsNotes: needs };
   }, [sessions, nowMs, timeZone]);
+
+  const prep = useMemo(() => (next ? prepFor(sessions, next) : null), [sessions, next]);
+  const nextFirstName = next?.student?.firstName || 'this student';
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -149,6 +153,50 @@ export const Dashboard: React.FC = () => {
             ) : (
               <p className="mt-2 text-sm text-slate-600">No upcoming sessions.</p>
             )}
+
+            {next && prep && (
+              <div role="group" className="mt-5 pt-4 border-t border-slate-100 space-y-2" aria-label={`Before your session with ${studentName(next)}`}>
+                {prep.previous ? (
+                  <>
+                    <p className="text-sm text-slate-700">
+                      <span className="font-semibold text-slate-900">Session {prep.sessionNumber}</span> with {nextFirstName}
+                      {' · '}last seen {formatDayAndClock(prep.previous.startTime, timeZone, nowMs).split(',')[0].replace(/^(Today|Yesterday)$/, (m) => m.toLowerCase())}
+                    </p>
+                    {prep.previous.engagement !== null && (
+                      <p
+                        className={`text-sm ${prep.previous.engagement === 1 ? 'font-semibold text-rose-700' : 'text-slate-700'}`}
+                      >
+                        Engagement last time: {ENGAGEMENT_WORDS[prep.previous.engagement] || prep.previous.engagement}
+                        {prep.previous.engagement > 1 && ` (${prep.previous.engagement} of 5)`}
+                      </p>
+                    )}
+                    {prep.lastNote ? (
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          <span>Your last note{prep.lastNote.title ? `: ${prep.lastNote.title}` : ''}</span>
+                        </p>
+                        {/* Text only, never HTML. */}
+                        <p className="mt-1 text-sm text-slate-700 line-clamp-3 whitespace-pre-wrap break-words">
+                          {prep.lastNote.content}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500">No final note from earlier sessions.</p>
+                    )}
+                    <Link
+                      to={`/students?student=${encodeURIComponent(next.student.id)}`}
+                      className="min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline"
+                    >
+                      <span>Open {nextFirstName}&apos;s history</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-700">First session with {nextFirstName}.</p>
+                )}
+              </div>
+            )}
           </section>
 
           <section aria-labelledby="today-title" className={`${card} p-5 sm:p-6`}>
@@ -160,12 +208,31 @@ export const Dashboard: React.FC = () => {
                 {today.map((s) => {
                   const ended = nowMs >= endOf(s);
                   return (
-                    <li key={s.id} className="flex items-center gap-3 min-h-11 py-2">
+                    <li key={s.id} className="flex items-center gap-3 min-h-11 py-1">
                       <span className="w-[4.25rem] shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatClock(s.startTime, timeZone)}</span>
-                      <span className="flex-1 min-w-0 truncate text-sm text-slate-800">{studentName(s)}</span>
-                      <span className="text-xs text-slate-500 shrink-0">
-                        {ended ? (s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended') : describeSessionTiming(startOf(s), endOf(s), nowMs).replace('Starts ', '')}
-                      </span>
+                      <Link
+                        to={`/sessions?session=${encodeURIComponent(s.id)}`}
+                        className="flex-1 min-w-0 min-h-11 inline-flex items-center text-sm text-slate-800 hover:text-indigo-700 hover:underline"
+                      >
+                        <span className="truncate">{studentName(s)}</span>
+                      </Link>
+                      {/* Back-to-back sessions: the second one's room opens while the
+                          first is still Next up, so it needs its own Join here. */}
+                      {!ended && canJoin(s, nowMs) ? (
+                        <a
+                          href={meetingLinkOf(s) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="min-h-11 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
+                        >
+                          <Video className="w-4 h-4" aria-hidden="true" />
+                          Join<span className="sr-only"> session with {studentName(s)}</span>
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-500 shrink-0">
+                          {ended ? (s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended') : describeSessionTiming(startOf(s), endOf(s), nowMs).replace('Starts ', '')}
+                        </span>
+                      )}
                     </li>
                   );
                 })}
@@ -192,8 +259,13 @@ export const Dashboard: React.FC = () => {
               </p>
               <ul className="mt-2 divide-y divide-slate-100">
                 {needsNotes.slice(0, 3).map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 min-h-11 py-2">
-                    <span className="min-w-0 truncate text-sm font-medium text-slate-800">{studentName(s)}</span>
+                  <li key={s.id} className="flex items-center justify-between gap-3 min-h-11 py-1">
+                    <Link
+                      to={`/sessions?session=${encodeURIComponent(s.id)}`}
+                      className="min-w-0 min-h-11 inline-flex items-center text-sm font-medium text-slate-800 hover:text-indigo-700 hover:underline"
+                    >
+                      <span className="truncate">{studentName(s)}</span>
+                    </Link>
                     <span className="text-xs text-slate-500 shrink-0">{formatDayAndClock(s.startTime, timeZone, nowMs)}</span>
                   </li>
                 ))}
