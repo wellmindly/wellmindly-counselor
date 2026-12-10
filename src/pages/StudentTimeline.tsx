@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api';
-import { Users, FileText } from 'lucide-react';
+import { Users, FileText, CalendarDays, AlertCircle, Star } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
+import { describeTimeZone, formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
 import { useNow } from '../lib/useNow';
 import { countedSessions, orderStudents } from '../utils/studentList';
+import { STATUS_LABEL, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
 
 export const StudentTimeline: React.FC = () => {
   usePageTitle('Students');
@@ -20,9 +21,13 @@ export const StudentTimeline: React.FC = () => {
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState<string | null>(null);
 
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+
   // Neither request had a catch: a failure left "Loading students..." on screen
   // forever (setLoading sat inside .then), and an unhandled rejection in the console.
-  useEffect(() => {
+  const loadStudents = useCallback(() => {
+    setLoading(true);
+    setLoadError(null);
     api
       .get('/counselors/me/sessions')
       .then((res) => {
@@ -30,9 +35,13 @@ export const StudentTimeline: React.FC = () => {
           setSessions(res.data.data);
         }
       })
-      .catch((err) => setLoadError(apiErrorMessage(err, 'Could not load your students. Please refresh to try again.')))
+      .catch((err) => setLoadError(apiErrorMessage(err, 'Could not load your students.')))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadStudents();
+  }, [loadStudents]);
 
   useEffect(() => {
     if (!selectedStudentId) return;
@@ -58,13 +67,20 @@ export const StudentTimeline: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedStudentId]);
+  }, [selectedStudentId, historyAttempt]);
 
   // Students the counselor has actually seen or will see: a student whose only
   // sessions were cancelled is not listed. Most recent session first.
   const nowMs = useNow();
   const students = useMemo(() => orderStudents(sessions, nowMs), [sessions, nowMs]);
   const detailRef = useRef<HTMLDivElement | null>(null);
+  const nextWithStudent = useMemo(
+    () =>
+      (timeline?.sessions || [])
+        .filter((s: any) => !isCancelled(s) && startOf(s) > nowMs)
+        .sort((a: any, b: any) => startOf(a) - startOf(b))[0] || null,
+    [timeline, nowMs]
+  );
 
   // ?student=<id> (from the dashboard's Next up) opens that student when they are
   // in the counselor's list; otherwise the first student of that order. Once,
@@ -88,38 +104,57 @@ export const StudentTimeline: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900 flex items-center space-x-3">
-          <Users className="w-7 h-7 text-indigo-600" />
-          <span>Student Notes & History Timeline</span>
+        <h1 className="text-2xl font-semibold text-slate-900 flex items-center gap-3">
+          <Users className="w-7 h-7 text-indigo-600" aria-hidden="true" />
+          <span>Students</span>
         </h1>
         <p className="text-slate-500 text-sm mt-1">
-          View comprehensive student histories, cumulative notes across all past sessions, and clinical progress.
+          Your sessions and notes with each student you have seen or will see. Times in {describeTimeZone(timeZone)}.
         </p>
       </div>
 
       {loading ? (
-        <div className="p-8 text-center text-slate-500 text-sm">Loading students...</div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 animate-pulse" aria-busy="true" aria-label="Loading your students">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+            {[0, 1, 2].map((i) => <div key={i} className="h-12 rounded-xl bg-slate-100" />)}
+          </div>
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+            <div className="h-6 w-40 rounded bg-slate-100" />
+            <div className="h-16 rounded-xl bg-slate-100" />
+            <div className="h-16 rounded-xl bg-slate-100" />
+          </div>
+        </div>
       ) : loadError ? (
-        <div className="p-8 text-center text-rose-700 bg-white rounded-2xl border border-rose-200 text-sm" role="alert">
-          {loadError}
+        <div className="p-6 text-center bg-white rounded-2xl border border-rose-200 space-y-3" role="alert">
+          <AlertCircle className="w-6 h-6 text-rose-500 mx-auto" aria-hidden="true" />
+          <p className="text-sm text-rose-700">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadStudents}
+            className="min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl"
+          >
+            Retry
+          </button>
         </div>
       ) : students.length === 0 ? (
-        <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 text-sm">
-          No student histories available yet.
+        <div className="p-10 text-center bg-white rounded-2xl border border-slate-200 space-y-1">
+          <p className="text-sm font-semibold text-slate-800">No students yet</p>
+          <p className="text-sm text-slate-500">A student appears here once they book a session with you.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Student Selector Sidebar */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit">
-            <h3 className="font-semibold text-slate-900 text-sm text-slate-500">
-              Select Student ({students.length})
-            </h3>
+            <h2 className="font-semibold text-sm text-slate-500">
+              Students ({students.length})
+            </h2>
             <div className="space-y-2">
               {students.map((st) => (
                 <button
                   key={st.id}
+                  type="button"
                   onClick={() => pickStudent(st.id)}
                   aria-current={selectedStudentId === st.id ? 'true' : undefined}
                   className={`w-full text-left p-3.5 rounded-xl transition-all flex items-center space-x-3 ${
@@ -128,7 +163,7 @@ export const StudentTimeline: React.FC = () => {
                       : 'hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center text-sm shrink-0">
+                  <div aria-hidden="true" className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center text-sm shrink-0">
                     {st.firstName?.[0]}
                   </div>
                   <div className="truncate">
@@ -143,11 +178,16 @@ export const StudentTimeline: React.FC = () => {
           <div ref={detailRef} className="lg:col-span-2 space-y-6 scroll-mt-20">
             {timeline ? (
               <>
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-xl font-semibold text-slate-900">
+                    <h2 className="text-xl font-semibold text-slate-900 break-words">
                       {timeline.student?.firstName} {timeline.student?.lastName}
                     </h2>
+                    {nextWithStudent && (
+                      <p className="mt-1 text-sm text-indigo-700 font-medium">
+                        Next session {formatSessionTime(nextWithStudent.startTime, timeZone)}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-xs font-semibold text-slate-500 block">Sessions</span>
@@ -155,11 +195,55 @@ export const StudentTimeline: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Sessions with this student, newest first */}
+                <section aria-labelledby="student-sessions-title" className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
+                  <h3 id="student-sessions-title" className="font-semibold text-slate-900 text-base flex items-center gap-2">
+                    <CalendarDays className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+                    <span>Session history</span>
+                  </h3>
+                  {!timeline.sessions || timeline.sessions.length === 0 ? (
+                    <p className="text-slate-500 text-sm pt-3">No sessions with this student.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-slate-100">
+                      {[...timeline.sessions].sort((a: any, b: any) => startOf(b) - startOf(a)).map((s: any) => {
+                        const fb = studentFeedbackOf(s);
+                        const engagement = s.counselorFeedback?.rating;
+                        return (
+                          <li key={s.id} className="py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <Link
+                              to={`/sessions?session=${encodeURIComponent(s.id)}`}
+                              className={`min-h-11 inline-flex items-center text-sm font-medium hover:underline ${isCancelled(s) ? 'text-slate-500 line-through' : 'text-slate-900'}`}
+                            >
+                              {formatSessionTime(s.startTime, timeZone)}
+                            </Link>
+                            <span className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                {STATUS_LABEL[s.status] || s.status}
+                              </span>
+                              {Number.isInteger(engagement) && (
+                                <span className={engagement === 1 ? 'font-semibold text-rose-700' : undefined}>
+                                  Your engagement rating {engagement} of 5{engagement === 1 ? ', risk flagged' : ''}
+                                </span>
+                              )}
+                              {fb && (
+                                <span className="inline-flex items-center gap-1" role="img" aria-label={`Student rated ${fb.rating} out of 5`}>
+                                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                                  <span aria-hidden="true">{fb.rating}</span>
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
                 {/* Notes Timeline */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
-                  <h3 className="font-semibold text-slate-900 text-base flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-indigo-600" />
-                    <span>Cumulative Notes History ({timeline.notes?.length || 0})</span>
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-6">
+                  <h3 className="font-semibold text-slate-900 text-base flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+                    <span>Notes ({timeline.notes?.length || 0})</span>
                   </h3>
 
                   {timeline.notes?.length === 0 ? (
@@ -194,7 +278,7 @@ export const StudentTimeline: React.FC = () => {
                                 )}
                                 {note.isPrivate && (
                                   <span className="inline-block px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-2xs font-semibold">
-                                    Private Counselor Note
+                                    Private
                                   </span>
                                 )}
                               </div>
@@ -207,13 +291,23 @@ export const StudentTimeline: React.FC = () => {
                 </div>
               </>
             ) : timelineError ? (
-              <div className="p-8 text-center text-rose-700 bg-white rounded-2xl border border-rose-200 text-sm" role="alert">
-                {timelineError}
+              <div className="p-6 text-center bg-white rounded-2xl border border-rose-200 space-y-3" role="alert">
+                <p className="text-sm text-rose-700">{timelineError}</p>
+                <button
+                  type="button"
+                  onClick={() => setHistoryAttempt((n) => n + 1)}
+                  className="min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl"
+                >
+                  Retry
+                </button>
               </div>
             ) : timelineLoading ? (
-              <div className="p-8 text-center text-slate-500 text-sm">Loading history...</div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3 animate-pulse" aria-busy="true" aria-label="Loading this student's history">
+                <div className="h-6 w-40 rounded bg-slate-100" />
+                <div className="h-16 rounded-xl bg-slate-100" />
+              </div>
             ) : (
-              <div className="p-8 text-center text-slate-500">Select a student to view timeline</div>
+              <div className="p-8 text-center text-slate-500 text-sm">Pick a student to see their sessions and notes.</div>
             )}
           </div>
         </div>

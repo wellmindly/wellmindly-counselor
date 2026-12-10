@@ -19,6 +19,7 @@ import type { RowMenuItem } from './RowMenu';
 import { formatClock, formatSessionTime } from '../../utils/time';
 import {
   EVALUABLE_STATUSES,
+  STATUS_LABEL,
   allowedStatusChanges,
   canJoin,
   inJoinWindow,
@@ -30,17 +31,6 @@ import {
   studentFeedbackOf,
 } from '../../utils/sessionState';
 import type { CounselorStatusChange, SessionBucket } from '../../utils/sessionState';
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Pending',
-  CONFIRMED: 'Confirmed',
-  IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
-  NO_SHOW: 'No-show',
-  CANCELLED_BY_STUDENT: 'Cancelled by student',
-  CANCELLED_BY_COUNSELOR: 'Cancelled by you',
-  EXPIRED: 'Expired',
-};
 
 const BADGE_TONE: Record<string, string> = {
   PENDING: 'bg-amber-50 text-amber-800',
