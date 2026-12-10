@@ -69,7 +69,7 @@ test("the history lists every session with its status and ratings, and links eac
   await expect(rows.nth(0)).toContainText("Confirmed");
   await expect(rows.nth(1)).toContainText("Cancelled by student");
   await expect(rows.nth(2)).toContainText("Completed");
-  await expect(rows.nth(2)).toContainText("Your engagement rating 1 of 5, risk flagged");
+  await expect(rows.nth(2)).toContainText("Your engagement rating 1 of 5, flagged for follow-up");
   await expect(rows.nth(2).getByRole("img", { name: "Student rated 5 out of 5" })).toBeVisible();
 
   await rows.nth(2).getByRole("link").click();

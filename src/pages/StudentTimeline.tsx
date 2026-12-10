@@ -221,8 +221,8 @@ export const StudentTimeline: React.FC = () => {
                                 {STATUS_LABEL[s.status] || s.status}
                               </span>
                               {Number.isInteger(engagement) && (
-                                <span className={engagement === 1 ? 'font-semibold text-rose-700' : undefined}>
-                                  Your engagement rating {engagement} of 5{engagement === 1 ? ', risk flagged' : ''}
+                                <span className={engagement === 1 ? 'font-medium text-amber-800' : undefined}>
+                                  Your engagement rating {engagement} of 5{engagement === 1 ? ', flagged for follow-up' : ''}
                                 </span>
                               )}
                               {fb && (
