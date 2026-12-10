@@ -9,6 +9,18 @@
 export const JOIN_OPENS_MS = 10 * 60 * 1000;
 export const JOIN_CLOSES_MS = 30 * 60 * 1000;
 
+/** How each API status reads to the counselor. */
+export const STATUS_LABEL: Record<string, string> = {
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  NO_SHOW: 'No-show',
+  CANCELLED_BY_STUDENT: 'Cancelled by student',
+  CANCELLED_BY_COUNSELOR: 'Cancelled by you',
+  EXPIRED: 'Expired',
+};
+
 export const LIVE_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'];
 export const CANCELLED_STATUSES = ['CANCELLED_BY_STUDENT', 'CANCELLED_BY_COUNSELOR', 'EXPIRED'];
 // Statuses for which a session took place (or was due to) and a counselor

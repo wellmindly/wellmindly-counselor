@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDate, formatSessionTime, formatTimeRange, suggestedTimeZone } from '../src/utils/time.ts';
+import { formatDate, formatRelativeDay, formatSessionTime, formatTimeRange, suggestedTimeZone } from '../src/utils/time.ts';
 
 // 2026-12-01T12:00:00Z is 17:30 in Kolkata and 07:00 in New York.
 const noon = '2026-12-01T12:00:00Z';
@@ -38,4 +38,15 @@ test('the browser zone is only offered when the saved zone is the UTC default', 
   assert.equal(suggestedTimeZone('Europe/London', 'Asia/Kolkata'), null);
   assert.equal(suggestedTimeZone('UTC', 'Not/AZone'), null);
   assert.equal(suggestedTimeZone(undefined, 'Asia/Kolkata'), null);
+});
+
+test('relative day labels read inside a sentence, in the counselor zone', () => {
+  const now = Date.parse('2026-12-10T10:00:00Z');
+  assert.equal(formatRelativeDay('2026-12-10T01:00:00Z', 'UTC', now), 'today');
+  assert.equal(formatRelativeDay('2026-12-09T23:00:00Z', 'UTC', now), 'yesterday');
+  assert.equal(formatRelativeDay('2026-12-11T09:00:00Z', 'UTC', now), 'tomorrow');
+  assert.equal(formatRelativeDay('2026-12-03T09:00:00Z', 'UTC', now), 'Thu 3 Dec');
+  assert.equal(formatRelativeDay('2025-12-03T09:00:00Z', 'UTC', now), 'Wed 3 Dec 2025');
+  // 23:00 UTC on the 9th is already the 10th in Kolkata.
+  assert.equal(formatRelativeDay('2026-12-09T23:00:00Z', 'Asia/Kolkata', now), 'today');
 });

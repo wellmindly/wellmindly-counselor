@@ -12,11 +12,11 @@ type PrepSession = SessionLike & {
 };
 
 export interface SessionPrep {
-  /** 1 for a first session; counts this one and every earlier session that was not cancelled. */
+  /** 1 for a first session; counts this one and every earlier COMPLETED session. */
   sessionNumber: number;
-  /** The most recent earlier session with this student that was not cancelled. */
+  /** The most recent earlier COMPLETED session with this student. */
   previous: { id: string; startTime: string; engagement: number | null } | null;
-  /** The latest final (not draft) note on any earlier session with this student. */
+  /** The latest final (not draft) note on any earlier, not cancelled, session with this student. */
   lastNote: (SessionNoteLike & { sessionId: string }) | null;
 }
 
@@ -25,7 +25,7 @@ export const ENGAGEMENT_WORDS: Record<number, string> = {
   4: 'Good',
   3: 'Moderate',
   2: 'Low',
-  1: 'Risk flagged',
+  1: 'Flagged for follow-up',
 };
 
 export const prepFor = (sessions: PrepSession[], target: PrepSession): SessionPrep | null => {
@@ -35,8 +35,11 @@ export const prepFor = (sessions: PrepSession[], target: PrepSession): SessionPr
   const earlier = sessions
     .filter((s) => s.id !== target.id && s.student?.id === studentId && !isCancelled(s) && startOf(s) < targetStart)
     .sort((a, b) => startOf(b) - startOf(a));
+  // Only sessions that took place count toward "Session N" and "last seen":
+  // a no-show or a session whose status was never set did not happen yet.
+  const held = earlier.filter((s) => s.status === 'COMPLETED');
 
-  const prev = earlier[0];
+  const prev = held[0];
   const rating = prev?.counselorFeedback?.rating;
 
   let lastNote: SessionPrep['lastNote'] = null;
@@ -49,7 +52,7 @@ export const prepFor = (sessions: PrepSession[], target: PrepSession): SessionPr
   }
 
   return {
-    sessionNumber: earlier.length + 1,
+    sessionNumber: held.length + 1,
     previous: prev
       ? { id: prev.id, startTime: prev.startTime, engagement: Number.isInteger(rating) ? (rating as number) : null }
       : null,

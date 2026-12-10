@@ -76,7 +76,7 @@ test("Next up shows the session number, last engagement and the last final note"
   expect(pageErrors).toEqual([]);
 });
 
-test("a risk rating last time is called out", async ({ page, api, signIn }) => {
+test("a risk rating last time is called out as flagged for follow-up", async ({ page, api, signIn }) => {
   const now = Date.now();
   mockSessions(api, [
     session("ci-next", riley, now + 30 * MIN),
@@ -87,7 +87,7 @@ test("a risk rating last time is called out", async ({ page, api, signIn }) => {
   ]);
   await signIn();
   await page.goto("/");
-  await expect(page.getByLabel("Before your session with Riley Shah")).toContainText("Engagement last time: Risk flagged");
+  await expect(page.getByLabel("Before your session with Riley Shah")).toContainText("Engagement last time: Flagged for follow-up");
 });
 
 test("a first session says so and offers no history link", async ({ page, api, signIn }) => {

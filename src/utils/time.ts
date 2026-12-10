@@ -194,6 +194,27 @@ export const describeSessionTiming = (startMs: number, endMs: number, nowMs: num
   return `Ended ${describeSpan(nowMs - endMs)} ago`;
 };
 
+/**
+ * "today" / "yesterday" / "tomorrow", else "Thu 3 Dec" (+ year when not this
+ * year), in the given zone, lower case so it reads inside a sentence.
+ */
+export const formatRelativeDay = (iso: string | Date, tz: string | null | undefined, nowMs: number): string => {
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'unknown date';
+  const zone = resolveTimeZone(tz);
+  const DAY = 24 * 60 * 60 * 1000;
+  const key = dayKeyInZone(date, zone);
+  if (key === dayKeyInZone(new Date(nowMs), zone)) return 'today';
+  if (key === dayKeyInZone(new Date(nowMs - DAY), zone)) return 'yesterday';
+  if (key === dayKeyInZone(new Date(nowMs + DAY), zone)) return 'tomorrow';
+  const sameYear =
+    date.toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' }) ===
+    new Date(nowMs).toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' });
+  return date
+    .toLocaleDateString('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+    .replace(',', '');
+};
+
 /** "Today, 5:08 PM" / "Yesterday, 6:04 AM" / "Mon 30 Nov, 6:04 AM". */
 export const formatDayAndClock = (iso: string, tz: string | null | undefined, nowMs: number): string => {
   const day = formatDayHeading(iso, tz, nowMs).split(' · ')[0];

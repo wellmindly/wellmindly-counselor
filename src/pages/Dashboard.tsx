@@ -11,6 +11,7 @@ import {
   dayKeyInZone,
   describeSessionTiming,
   formatDayAndClock,
+  formatRelativeDay,
 } from '../utils/time';
 import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -160,11 +161,11 @@ export const Dashboard: React.FC = () => {
                   <>
                     <p className="text-sm text-slate-700">
                       <span className="font-semibold text-slate-900">Session {prep.sessionNumber}</span> with {nextFirstName}
-                      {' · '}last seen {formatDayAndClock(prep.previous.startTime, timeZone, nowMs).split(',')[0].replace(/^(Today|Yesterday)$/, (m) => m.toLowerCase())}
+                      {' · '}last seen {formatRelativeDay(prep.previous.startTime, timeZone, nowMs)}
                     </p>
                     {prep.previous.engagement !== null && (
                       <p
-                        className={`text-sm ${prep.previous.engagement === 1 ? 'font-semibold text-rose-700' : 'text-slate-700'}`}
+                        className={`text-sm ${prep.previous.engagement === 1 ? 'font-medium text-amber-800' : 'text-slate-700'}`}
                       >
                         Engagement last time: {ENGAGEMENT_WORDS[prep.previous.engagement] || prep.previous.engagement}
                         {prep.previous.engagement > 1 && ` (${prep.previous.engagement} of 5)`}

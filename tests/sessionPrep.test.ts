@@ -28,13 +28,16 @@ test('first session with a student has no previous and number 1', () => {
   assert.deepEqual(prepFor([next, sess('x', 'b', T - DAY)], next), { sessionNumber: 1, previous: null, lastNote: null });
 });
 
-test('counts earlier non-cancelled sessions and picks the most recent as previous', () => {
+test('counts earlier completed sessions and picks the most recent as previous', () => {
   const next = sess('n', 'a', T, { status: 'CONFIRMED' });
   const list = [
     next,
     sess('p1', 'a', T - 14 * DAY, { counselorFeedback: { rating: 5 } }),
     sess('p2', 'a', T - 7 * DAY, { counselorFeedback: { rating: 4 } }),
     sess('c', 'a', T - 2 * DAY, { status: 'CANCELLED_BY_STUDENT' }),
+    // Neither a no-show nor a session whose status was never set counts.
+    sess('ns', 'a', T - 3 * DAY, { status: 'NO_SHOW' }),
+    sess('unset', 'a', T - 1 * DAY, { status: 'CONFIRMED' }),
     sess('later', 'a', T + 7 * DAY, { status: 'CONFIRMED' }),
   ];
   const prep = prepFor(list, next)!;
@@ -62,4 +65,12 @@ test('missing engagement reads as null and a session without a student gives no 
   const next = sess('n', 'a', T, { status: 'CONFIRMED' });
   assert.equal(prepFor([next, sess('p', 'a', T - DAY)], next)?.previous?.engagement, null);
   assert.equal(prepFor([], { ...next, student: null }), null);
+});
+
+test('only no-shows before: still a first session, but a note on a no-show is kept', () => {
+  const next = sess('n', 'a', T, { status: 'CONFIRMED' });
+  const prep = prepFor([next, sess('ns', 'a', T - DAY, { status: 'NO_SHOW', notes: [note('ns-note', T - DAY)] })], next)!;
+  assert.equal(prep.sessionNumber, 1);
+  assert.equal(prep.previous, null);
+  assert.equal(prep.lastNote?.id, 'ns-note');
 });
