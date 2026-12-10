@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Video,
   FileText,
@@ -380,6 +381,15 @@ export function SessionRow({
 
           {!latestNote && drafts.length === 0 && !cancelled && (
             <p className="text-xs text-slate-500">No notes for this session yet.</p>
+          )}
+
+          {session.student?.id && (
+            <Link
+              to={`/students?student=${encodeURIComponent(session.student.id)}`}
+              className="min-h-11 inline-flex items-center text-xs font-semibold text-indigo-700 hover:underline"
+            >
+              All notes and sessions with {session.student?.firstName || 'this student'}
+            </Link>
           )}
         </div>
       )}

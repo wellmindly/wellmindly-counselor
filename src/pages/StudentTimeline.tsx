@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api';
 import { Users, FileText } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -66,13 +66,20 @@ export const StudentTimeline: React.FC = () => {
   const students = useMemo(() => orderStudents(sessions, nowMs), [sessions, nowMs]);
   const detailRef = useRef<HTMLDivElement | null>(null);
 
-  // Open on the first student of that order, once, without overriding a later pick.
+  // ?student=<id> (from the dashboard's Next up) opens that student when they are
+  // in the counselor's list; otherwise the first student of that order. Once,
+  // without overriding a later pick.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedId = searchParams.get('student');
   useEffect(() => {
-    if (!selectedStudentId && students.length > 0) setSelectedStudentId(students[0].id);
-  }, [students, selectedStudentId]);
+    if (selectedStudentId || students.length === 0) return;
+    const requested = requestedId && students.find((s) => s.id === requestedId);
+    setSelectedStudentId(requested ? requested.id : students[0].id);
+  }, [students, selectedStudentId, requestedId]);
 
   const pickStudent = (id: string) => {
     setSelectedStudentId(id);
+    setSearchParams({ student: id }, { replace: true });
     // On a phone the detail sits below the list; bring it into view.
     if (window.matchMedia('(max-width: 1023px)').matches) {
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
