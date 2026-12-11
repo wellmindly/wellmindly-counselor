@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { isAxiosError } from 'axios';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +27,11 @@ export const SetupProfile: React.FC = () => {
   // a pre-filled example would be published as this counselor's own if left as is.
   const [credentials, setCredentials] = useState('');
   const [credentialsError, setCredentialsError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  // verify-invite never answered (offline, server down): a retry may work, so
+  // this is not the same as a link the server rejected.
+  const [inviteCheckFailed, setInviteCheckFailed] = useState(false);
   const credentialsRef = useRef<HTMLInputElement>(null);
   const [specializations, setSpecializations] = useState('');
   const [bio, setBio] = useState('');
@@ -40,13 +45,16 @@ export const SetupProfile: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const verifyInvite = useCallback(() => {
     if (!token) {
       setError('This link is missing its invite code. Open the link in your invite email again.');
       setLoading(false);
       return;
     }
 
+    setLoading(true);
+    setError(null);
+    setInviteCheckFailed(false);
     api
       .post('/counselors/verify-invite', { token })
       .then((res) => {
@@ -59,10 +67,19 @@ export const SetupProfile: React.FC = () => {
         }
       })
       .catch((err) => {
+        if (!err?.response) {
+          setInviteCheckFailed(true);
+          setError('Could not check your invite. Check your connection and try again.');
+          return;
+        }
         setError(apiErrorMessage(err, 'This invite link is not valid or has expired. Ask the WellMindly team for a new one.'));
       })
       .finally(() => setLoading(false));
   }, [token]);
+
+  useEffect(() => {
+    verifyInvite();
+  }, [verifyInvite]);
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -117,19 +134,25 @@ export const SetupProfile: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    // The server rejects anything shorter (400); say so before the round trip.
-    // minLength on the input covers most browsers, this covers the rest.
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    // The form is noValidate, so these checks are the only ones: each message
+    // sits next to its field (role="alert"), and focus moves to the first problem.
+    // The server rejects a password under 8 characters and empty credentials (400).
+    const pwError = !password
+      ? 'Enter a password.'
+      : password.length < 8
+      ? 'Password must be at least 8 characters long.'
+      : null;
+    const credError = credentials.trim() ? null : 'Enter your credentials.';
+    setPasswordError(pwError);
+    setCredentialsError(credError);
+    if (pwError) {
+      passwordRef.current?.focus();
       return;
     }
-    // The server requires credentials (400 otherwise); say so next to the field.
-    if (!credentials.trim()) {
-      setCredentialsError('Enter your credentials.');
+    if (credError) {
       credentialsRef.current?.focus();
       return;
     }
-    setCredentialsError(null);
     setSubmitting(true);
 
     try {
@@ -169,8 +192,19 @@ export const SetupProfile: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" aria-hidden="true" />
-          <h1 className="text-xl font-semibold text-slate-900 mb-2">This invite link does not work</h1>
+          <h1 className="text-xl font-semibold text-slate-900 mb-2">
+            {inviteCheckFailed ? 'Could not check your invite' : 'This invite link does not work'}
+          </h1>
           <p className="text-slate-600 text-sm">{error}</p>
+          {inviteCheckFailed && (
+            <button
+              type="button"
+              onClick={verifyInvite}
+              className="mt-5 min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+            >
+              Try again
+            </button>
+          )}
         </div>
       </div>
     );
@@ -188,7 +222,7 @@ export const SetupProfile: React.FC = () => {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
             {error}
           </div>
         )}
@@ -213,13 +247,25 @@ export const SetupProfile: React.FC = () => {
               type="password"
               required
               minLength={8}
+              ref={passwordRef}
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError(null);
+              }}
               placeholder="Minimum 8 characters"
-              aria-describedby="setup-password-hint"
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby={passwordError ? 'setup-password-error setup-password-hint' : 'setup-password-hint'}
+              className={`w-full min-h-11 px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base ${
+                passwordError ? 'border-rose-400' : 'border-slate-300'
+              }`}
             />
+            {passwordError && (
+              <p id="setup-password-error" role="alert" className="text-xs font-medium text-rose-700 mt-1">
+                {passwordError}
+              </p>
+            )}
             <p id="setup-password-hint" className="text-xs text-slate-500 mt-1">
               At least 8 characters.
             </p>

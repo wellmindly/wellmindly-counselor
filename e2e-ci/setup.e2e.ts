@@ -20,8 +20,21 @@ test("the setup form uses plain labels and signs the counselor in", async ({ pag
     await expect(page.getByLabel(name, { exact: true })).toBeVisible();
   }
 
-  await page.getByLabel("Choose a password", { exact: true }).fill("short7!");
-  await page.getByRole("button", { name: "Finish and sign in" }).click();
+  // Password problems are announced next to the field, and focus moves there.
+  const password = page.getByLabel("Choose a password", { exact: true });
+  const submit = page.getByRole("button", { name: "Finish and sign in" });
+  await submit.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Enter a password." })).toBeVisible();
+  await expect(password).toBeFocused();
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await expect(password).toHaveAttribute("aria-describedby", "setup-password-error setup-password-hint");
+
+  await password.fill("short7!");
+  await expect(password).not.toHaveAttribute("aria-invalid", "true");
+  await submit.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Password must be at least 8 characters long." })).toBeVisible();
+  await expect(password).toBeFocused();
+  await expect(password).toHaveAttribute("aria-invalid", "true");
   expect(api.count("POST", "/v1/counselors/setup-profile")).toBe(0);
 
   await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
@@ -88,4 +101,27 @@ test("credentials sent with the invitation prefill the field", async ({ page, ap
   api.json("POST", "/v1/counselors/verify-invite", { success: true, data: { ...INVITE, credentials: "MSW, Registered Counselor" } });
   await page.goto("/setup-profile?token=ci-fake-invite");
   await expect(page.getByLabel("Credentials", { exact: true })).toHaveValue("MSW, Registered Counselor");
+});
+
+test("a server error on submit is announced", async ({ page, api }) => {
+  api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
+  api.json("POST", "/v1/counselors/setup-profile", { error: { code: "ALREADY_ACTIVATED", message: "This account is already set up. Sign in instead." } }, 409);
+  await page.goto("/setup-profile?token=ci-fake-invite");
+  await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
+  await page.getByLabel("Credentials", { exact: true }).fill("MA Counseling");
+  await page.getByRole("button", { name: "Finish and sign in" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "This account is already set up. Sign in instead." })).toBeVisible();
+  await expect(page).toHaveURL(/\/setup-profile/);
+});
+
+test("a network failure while checking the invite offers Try again", async ({ page, api }) => {
+  api.down("POST", "/v1/counselors/verify-invite");
+  await page.goto("/setup-profile?token=ci-fake-invite");
+  await expect(page.getByRole("heading", { level: 1, name: "Could not check your invite" })).toBeVisible();
+  await expect(page.getByText("Could not check your invite. Check your connection and try again.")).toBeVisible();
+
+  api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Set up your profile" })).toBeVisible();
+  expect(api.count("POST", "/v1/counselors/verify-invite")).toBe(2);
 });
