@@ -7,7 +7,6 @@ import {
   resolveTimeZone,
   describeTimeZone,
   formatClock,
-  formatSessionTime,
   dayKeyInZone,
   describeSessionTiming,
   formatDayAndClock,
@@ -31,6 +30,12 @@ const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
 const studentName = (s: any) => `${s.student?.firstName || ''} ${s.student?.lastName || ''}`.trim() || 'Student';
 
 const card = 'bg-white rounded-2xl border border-slate-200';
+
+// Same words as the Sessions page badge, so "Ended" never hides a missing status or note.
+const endedLabel = (s: any, nowMs: number) => {
+  if (bucketOf(s, nowMs) === 'needsNotes') return s.status === 'COMPLETED' ? 'No note yet' : 'Status not set';
+  return s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended';
+};
 
 export const Dashboard: React.FC = () => {
   usePageTitle('Dashboard');
@@ -128,7 +133,10 @@ export const Dashboard: React.FC = () => {
               <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xl font-semibold text-slate-900 truncate">{studentName(next)}</p>
-                  <p className="mt-1 text-sm text-slate-700">{formatSessionTime(next.startTime, timeZone)}</p>
+                  {/* Day, start and end: "Today, 9:00 AM – 10:00 AM" reads faster than a full date. */}
+                  <p className="mt-1 text-sm text-slate-700">
+                    {formatDayAndClock(next.startTime, timeZone, nowMs)} – {formatClock(new Date(endOf(next)), timeZone)}
+                  </p>
                   <p className="mt-0.5 text-sm font-medium text-indigo-700">
                     {describeSessionTiming(startOf(next), endOf(next), nowMs)}
                   </p>
@@ -146,13 +154,22 @@ export const Dashboard: React.FC = () => {
                 ) : inJoinWindow(next, nowMs) ? (
                   <p className="text-sm font-medium text-amber-800 shrink-0">Link not ready yet</p>
                 ) : (
-                  <p className="text-sm text-slate-500 shrink-0">
-                    Join opens at {formatClock(new Date(startOf(next) - JOIN_OPENS_MS), timeZone)}
+                  <p className="text-sm text-slate-600 shrink-0 inline-flex items-center gap-1.5">
+                    <Video className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                    <span>Join opens at {formatClock(new Date(startOf(next) - JOIN_OPENS_MS), timeZone)}</span>
                   </p>
                 )}
               </div>
             ) : (
-              <p className="mt-2 text-sm text-slate-600">No upcoming sessions.</p>
+              <div className="mt-2 space-y-1">
+                <p className="text-sm text-slate-600">No upcoming sessions.</p>
+                <p className="text-sm text-slate-600">
+                  Students book from your weekly hours.{' '}
+                  <Link to="/availability" className="font-semibold text-indigo-700 hover:underline">
+                    Check your availability
+                  </Link>
+                </p>
+              </div>
             )}
 
             {next && prep && (
@@ -210,7 +227,7 @@ export const Dashboard: React.FC = () => {
                   const ended = nowMs >= endOf(s);
                   return (
                     <li key={s.id} className="flex items-center gap-3 min-h-11 py-1">
-                      <span className="w-[4.25rem] shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatClock(s.startTime, timeZone)}</span>
+                      <span className="w-[4.75rem] whitespace-nowrap shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatClock(s.startTime, timeZone)}</span>
                       <Link
                         to={`/sessions?session=${encodeURIComponent(s.id)}`}
                         className="flex-1 min-w-0 min-h-11 inline-flex items-center text-sm text-slate-800 hover:text-indigo-700 hover:underline"
@@ -231,7 +248,7 @@ export const Dashboard: React.FC = () => {
                         </a>
                       ) : (
                         <span className="text-xs text-slate-500 shrink-0">
-                          {ended ? (s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended') : describeSessionTiming(startOf(s), endOf(s), nowMs).replace('Starts ', '')}
+                          {ended ? endedLabel(s, nowMs) : describeSessionTiming(startOf(s), endOf(s), nowMs).replace('Starts ', '')}
                         </span>
                       )}
                     </li>

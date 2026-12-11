@@ -16,13 +16,14 @@ import {
 } from 'lucide-react';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';
-import { formatClock, formatSessionTime } from '../../utils/time';
+import { dayKeyInZone, formatClock, formatSessionTime } from '../../utils/time';
 import {
   EVALUABLE_STATUSES,
   STATUS_LABEL,
   allowedStatusChanges,
   canJoin,
   inJoinWindow,
+  JOIN_OPENS_MS,
   meetingLinkOf,
   draftNotesOf,
   finalNotesOf,
@@ -238,6 +239,14 @@ export function SessionRow({
       return drafts.length > 0 ? 'Draft note saved' : null;
     }
     if (cancelled && session.cancellationReason) return session.cancellationReason;
+    // Today's sessions say when the room opens, so the counselor knows when Join appears.
+    if (
+      bucket === 'upcoming' &&
+      nowMs < startOf(session) - JOIN_OPENS_MS &&
+      dayKeyInZone(session.startTime, timeZone) === dayKeyInZone(new Date(nowMs), timeZone)
+    ) {
+      return `Join opens at ${formatClock(new Date(startOf(session) - JOIN_OPENS_MS), timeZone)}`;
+    }
     return null;
   })();
 

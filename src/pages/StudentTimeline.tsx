@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { describeTimeZone, formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
 import { useNow } from '../lib/useNow';
 import { countedSessions, orderStudents } from '../utils/studentList';
-import { STATUS_LABEL, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
+import { STATUS_LABEL, bucketOf, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
 
 export const StudentTimeline: React.FC = () => {
   usePageTitle('Students');
@@ -217,9 +217,14 @@ export const StudentTimeline: React.FC = () => {
                               {formatSessionTime(s.startTime, timeZone)}
                             </Link>
                             <span className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                                {STATUS_LABEL[s.status] || s.status}
-                              </span>
+                              {/* An ended session still marked Confirmed was never closed: say so, as the Sessions page does. */}
+                              {bucketOf(s, nowMs) === 'needsNotes' && s.status !== 'COMPLETED' ? (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">Status not set</span>
+                              ) : (
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                  {STATUS_LABEL[s.status] || s.status}
+                                </span>
+                              )}
                               {Number.isInteger(engagement) && (
                                 <span className={engagement === 1 ? 'font-medium text-amber-800' : undefined}>
                                   Your engagement rating {engagement} of 5{engagement === 1 ? ', flagged for follow-up' : ''}

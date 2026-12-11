@@ -151,3 +151,41 @@ test("a session waiting for a note opens on the Sessions page, which links to th
   await expect(page).toHaveURL(/\/students\?student=ci-st-morgan$/);
   await expect(page.getByRole("heading", { level: 2, name: "Morgan Iyer" })).toBeVisible();
 });
+
+test("today's timing: day and end time, when Join opens, and an ended session without a status", async ({ page, api, signIn, pageErrors }) => {
+  const now = Date.now();
+  const start = now + 25 * MIN;
+  // Both sessions must fall on today (UTC); near midnight one of them would not.
+  const day = (ms: number) => new Date(ms).getUTCDate();
+  test.skip(day(start + 60 * MIN) !== day(now) || day(now - 3 * 60 * MIN) !== day(now), "too close to midnight UTC");
+  mockSessions(api, [
+    session("ci-soon", riley, start),
+    session("ci-unclosed", morgan, now - 3 * 60 * MIN, { startTime: iso(now - 3 * 60 * MIN), endTime: iso(now - 2 * 60 * MIN) }),
+  ]);
+  await signIn();
+  await page.goto("/");
+
+  const nextUp = page.getByRole("region", { name: "Next up" });
+  await expect(nextUp).toContainText(/Today, \d{1,2}:\d{2} [AP]M – \d{1,2}:\d{2} [AP]M/);
+  await expect(nextUp).toContainText(/Join opens at \d{1,2}:\d{2} [AP]M/);
+
+  // The ended session was never marked complete: the Today list says so, not "Ended".
+  const todayList = page.getByRole("region", { name: "Today" });
+  await expect(todayList).toContainText("Status not set");
+  await expect(todayList).not.toContainText("Ended");
+
+  // The Sessions list gives the same Join time for today's upcoming session.
+  await page.goto("/sessions");
+  await expect(page.getByRole("tabpanel")).toContainText(/Join opens at \d{1,2}:\d{2} [AP]M/);
+  expect(pageErrors).toEqual([]);
+});
+
+test("no upcoming sessions points to the weekly hours students book from", async ({ page, api, signIn }) => {
+  mockSessions(api, []);
+  await signIn();
+  await page.goto("/");
+  const nextUp = page.getByRole("region", { name: "Next up" });
+  await expect(nextUp).toContainText("No upcoming sessions.");
+  await nextUp.getByRole("link", { name: "Check your availability" }).click();
+  await expect(page).toHaveURL(/\/availability$/);
+});
