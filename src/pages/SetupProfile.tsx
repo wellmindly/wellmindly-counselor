@@ -67,12 +67,16 @@ export const SetupProfile: React.FC = () => {
         }
       })
       .catch((err) => {
-        // No answer, or the server (or a gateway) failed: a retry may work. Only a
-        // 4xx means the link itself was rejected.
+        // No answer, the server (or a gateway) failed, or the rate limiter said
+        // wait (429): a retry may work. Any other 4xx means the link was rejected.
         const status: number | undefined = err?.response?.status;
-        if (!status || status >= 500) {
+        if (!status || status >= 500 || status === 429) {
           setInviteCheckFailed(true);
-          setError('Could not check your invite. Check your connection and try again.');
+          setError(
+            status === 429
+              ? 'Too many attempts right now. Wait a minute, then try again.'
+              : 'Check your connection and try again.'
+          );
           return;
         }
         setError(apiErrorMessage(err, 'This invite link is not valid or has expired. Ask the WellMindly team for a new one.'));
