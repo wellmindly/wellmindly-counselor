@@ -223,3 +223,21 @@ test("the session tabs fit a 320 px screen", async ({ page, api, signIn }) => {
     expect(box.x + box.width).toBeLessThanOrEqual(320);
   }
 });
+
+test("the phone tab bar shows every label in full at 320 px", async ({ page, api, signIn }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  mockSessions(api, []);
+  await signIn();
+  await page.goto("/");
+  const links = page.getByRole("navigation", { name: "Primary" }).filter({ visible: true }).getByRole("link");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    // A label wider than its box would be cut short with an ellipsis.
+    expect(await link.evaluate((el) => [el, ...el.querySelectorAll("span")].every((n) => n.scrollWidth <= n.clientWidth))).toBe(true);
+  }
+  await expect(links.nth(1)).toHaveText("Availability");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+});

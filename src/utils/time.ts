@@ -136,6 +136,21 @@ export const dayKeyInZone = (iso: string | Date, tz?: string | null): string => 
   return date.toLocaleDateString('en-CA', { timeZone: resolveTimeZone(tz) });
 };
 
+/**
+ * -1, 0 or 1 when the instant falls on yesterday, today or tomorrow in the zone, else null.
+ * Compares calendar days rather than adding 24 hours: on the nights a zone
+ * changes its clocks a day is 23 or 25 hours long, and "now + 24 h" lands on
+ * the wrong date.
+ */
+const calendarDayOffset = (date: Date, zone: string, nowMs: number): -1 | 0 | 1 | null => {
+  const toUtcDay = (key: string) => {
+    const [y, m, d] = key.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  const diff = Math.round((toUtcDay(dayKeyInZone(date, zone)) - toUtcDay(dayKeyInZone(new Date(nowMs), zone))) / 86_400_000);
+  return diff === -1 || diff === 0 || diff === 1 ? diff : null;
+};
+
 /** "Today · Tue 1 Dec", "Tomorrow · Wed 2 Dec", "Yesterday · ...", else "Fri 20 Nov" (+ year when not this year). */
 export const formatDayHeading = (iso: string, tz: string | null | undefined, nowMs: number): string => {
   const date = new Date(iso);
@@ -153,11 +168,10 @@ export const formatDayHeading = (iso: string, tz: string | null | undefined, now
       ...(sameYear ? {} : { year: 'numeric' }),
     })
     .replace(',', '');
-  const key = dayKeyInZone(date, zone);
-  const DAY = 24 * 60 * 60 * 1000;
-  if (key === dayKeyInZone(now, zone)) return `Today · ${label}`;
-  if (key === dayKeyInZone(new Date(nowMs + DAY), zone)) return `Tomorrow · ${label}`;
-  if (key === dayKeyInZone(new Date(nowMs - DAY), zone)) return `Yesterday · ${label}`;
+  const offset = calendarDayOffset(date, zone, nowMs);
+  if (offset === 0) return `Today · ${label}`;
+  if (offset === 1) return `Tomorrow · ${label}`;
+  if (offset === -1) return `Yesterday · ${label}`;
   return label;
 };
 
@@ -202,11 +216,10 @@ export const formatRelativeDay = (iso: string | Date, tz: string | null | undefi
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime())) return 'unknown date';
   const zone = resolveTimeZone(tz);
-  const DAY = 24 * 60 * 60 * 1000;
-  const key = dayKeyInZone(date, zone);
-  if (key === dayKeyInZone(new Date(nowMs), zone)) return 'today';
-  if (key === dayKeyInZone(new Date(nowMs - DAY), zone)) return 'yesterday';
-  if (key === dayKeyInZone(new Date(nowMs + DAY), zone)) return 'tomorrow';
+  const offset = calendarDayOffset(date, zone, nowMs);
+  if (offset === 0) return 'today';
+  if (offset === -1) return 'yesterday';
+  if (offset === 1) return 'tomorrow';
   const sameYear =
     date.toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' }) ===
     new Date(nowMs).toLocaleDateString('en-CA', { timeZone: zone, year: 'numeric' });

@@ -153,7 +153,7 @@ export const Navbar: React.FC = () => {
 
       {/* Phone and tablet navigation: the desktop links are `hidden lg:flex`, so
           below 1024px this row is the only way between pages. */}
-      <nav className="lg:hidden border-t border-ink-100 grid grid-cols-5" aria-label="Primary">
+      <nav className="lg:hidden border-t border-ink-100 flex" aria-label="Primary">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -162,12 +162,13 @@ export const Navbar: React.FC = () => {
               key={item.path}
               to={item.path}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-h-14 py-1.5 text-2xs font-medium transition-colors ${
+              className={`flex-auto sm:flex-1 flex flex-col items-center justify-center min-h-14 px-1 py-1.5 text-2xs font-medium transition-colors ${
                 isActive ? 'text-plum-700 font-semibold border-t-2 border-plum-500 -mt-px' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-plum-600' : 'text-ink-500'}`} aria-hidden="true" />
-              <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
+              {/* Content-sized items: at 320 px equal fifths cut "Availability" short. */}
+              <span className="whitespace-nowrap">{item.shortLabel}</span>
             </Link>
           );
         })}
