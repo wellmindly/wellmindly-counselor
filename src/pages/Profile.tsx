@@ -434,7 +434,7 @@ export const Profile: React.FC = () => {
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Required to change email or password"
+              placeholder="Your current password"
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
