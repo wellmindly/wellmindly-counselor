@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -23,8 +23,12 @@ export const SetupProfile: React.FC = () => {
 
   const [inviteData, setInviteData] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
   const [password, setPassword] = useState('');
-  const [credentials, setCredentials] = useState('M.Sc. Clinical Psychology, Licensed Counselor');
-  const [specializations, setSpecializations] = useState('Anxiety, Depression, Academic Stress');
+  // Credentials and specializations are shown to students, so they start empty:
+  // a pre-filled example would be published as this counselor's own if left as is.
+  const [credentials, setCredentials] = useState('');
+  const [credentialsError, setCredentialsError] = useState<string | null>(null);
+  const credentialsRef = useRef<HTMLInputElement>(null);
+  const [specializations, setSpecializations] = useState('');
   const [bio, setBio] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState(detectBrowserTimeZone);
@@ -48,6 +52,10 @@ export const SetupProfile: React.FC = () => {
       .then((res) => {
         if (res.data.success) {
           setInviteData(res.data.data);
+          // Use the credentials from the invitation when the API sends them
+          // (verify-invite does not today); never invent any.
+          const invited = res.data.data?.credentials;
+          if (typeof invited === 'string' && invited.trim()) setCredentials(invited.trim());
         }
       })
       .catch((err) => {
@@ -115,13 +123,20 @@ export const SetupProfile: React.FC = () => {
       setError('Password must be at least 8 characters long.');
       return;
     }
+    // The server requires credentials (400 otherwise); say so next to the field.
+    if (!credentials.trim()) {
+      setCredentialsError('Enter your credentials.');
+      credentialsRef.current?.focus();
+      return;
+    }
+    setCredentialsError(null);
     setSubmitting(true);
 
     try {
       const res = await api.post('/counselors/setup-profile', {
         token,
         password,
-        credentials,
+        credentials: credentials.trim(),
         // Drop blanks: an emptied field used to save [""] and show an empty tag to students.
         specializations: specializations.split(',').map((s) => s.trim()).filter(Boolean),
         bio,
@@ -178,7 +193,7 @@ export const SetupProfile: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div>
             <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Sign-in email</label>
             <input
@@ -217,11 +232,27 @@ export const SetupProfile: React.FC = () => {
               autoComplete="organization-title"
               type="text"
               required
+              ref={credentialsRef}
               value={credentials}
-              onChange={(e) => setCredentials(e.target.value)}
+              onChange={(e) => {
+                setCredentials(e.target.value);
+                if (credentialsError) setCredentialsError(null);
+              }}
               placeholder="e.g. Licensed Clinical Social Worker (LCSW)"
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
+              aria-invalid={credentialsError ? true : undefined}
+              aria-describedby={credentialsError ? 'setup-credentials-error setup-credentials-hint' : 'setup-credentials-hint'}
+              className={`w-full min-h-11 px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base ${
+                credentialsError ? 'border-rose-400' : 'border-slate-300'
+              }`}
             />
+            {credentialsError && (
+              <p id="setup-credentials-error" role="alert" className="text-xs font-medium text-rose-700 mt-1">
+                {credentialsError}
+              </p>
+            )}
+            <p id="setup-credentials-hint" className="text-xs text-slate-500 mt-1">
+              Shown to students. Enter only qualifications you hold.
+            </p>
           </div>
 
           <div>

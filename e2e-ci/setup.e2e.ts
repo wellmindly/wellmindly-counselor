@@ -25,9 +25,10 @@ test("the setup form uses plain labels and signs the counselor in", async ({ pag
   expect(api.count("POST", "/v1/counselors/setup-profile")).toBe(0);
 
   await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
+  await page.getByLabel("Credentials", { exact: true }).fill("MA Counseling");
   await page.getByRole("button", { name: "Finish and sign in" }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(api.lastBody("POST", "/v1/counselors/setup-profile")).toMatchObject({ token: "ci-fake-invite", password: "long-enough-1" });
+  expect(api.lastBody("POST", "/v1/counselors/setup-profile")).toMatchObject({ token: "ci-fake-invite", password: "long-enough-1", credentials: "MA Counseling" });
   expect(pageErrors).toEqual([]);
 });
 
@@ -35,4 +36,56 @@ test("an expired invite explains what to do", async ({ page, api }) => {
   api.json("POST", "/v1/counselors/verify-invite", { error: "nope" }, 400);
   await page.goto("/setup-profile?token=ci-expired");
   await expect(page.getByRole("heading", { level: 1, name: "This invite link does not work" })).toBeVisible();
+});
+
+// The form used to start with example credentials and specializations as real
+// values, which were published to students when a counselor left them as is.
+const OLD_DEFAULTS = ["M.Sc. Clinical Psychology", "Licensed Counselor", "Depression", "Academic Stress"];
+
+test("credentials and specializations start empty and the payload has no invented defaults", async ({ page, api }) => {
+  api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
+  api.json("POST", "/v1/counselors/setup-profile", { success: true, data: { token: "ci-fake-token", user: COUNSELOR } });
+  api.json("GET", "/v1/counselors/me/sessions", { success: true, data: [] });
+  await page.goto("/setup-profile?token=ci-fake-invite");
+
+  await expect(page.getByLabel("Credentials", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Specializations (comma-separated)", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("About you", { exact: true })).toHaveValue("");
+
+  await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
+  await page.getByLabel("Credentials", { exact: true }).fill("  MA Counseling  ");
+  await page.getByRole("button", { name: "Finish and sign in" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  const body = api.lastBody("POST", "/v1/counselors/setup-profile") as Record<string, unknown>;
+  expect(body.credentials).toBe("MA Counseling");
+  expect(body.specializations).toEqual([]);
+  expect(body.bio).toBe("");
+  for (const old of OLD_DEFAULTS) expect(JSON.stringify(body)).not.toContain(old);
+});
+
+test("empty credentials block the submit with a message next to the field", async ({ page, api }) => {
+  api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
+  await page.goto("/setup-profile?token=ci-fake-invite");
+
+  await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
+  await page.getByLabel("Credentials", { exact: true }).fill("   ");
+  await page.getByRole("button", { name: "Finish and sign in" }).click();
+
+  const field = page.getByLabel("Credentials", { exact: true });
+  await expect(page.getByRole("alert").filter({ hasText: "Enter your credentials." })).toBeVisible();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toBeFocused();
+  expect(api.count("POST", "/v1/counselors/setup-profile")).toBe(0);
+
+  // Typing clears the message.
+  await field.fill("MA Counseling");
+  await expect(page.getByText("Enter your credentials.")).toHaveCount(0);
+});
+
+test("credentials sent with the invitation prefill the field", async ({ page, api }) => {
+  // verify-invite does not return credentials today; the page uses them if it ever does.
+  api.json("POST", "/v1/counselors/verify-invite", { success: true, data: { ...INVITE, credentials: "MSW, Registered Counselor" } });
+  await page.goto("/setup-profile?token=ci-fake-invite");
+  await expect(page.getByLabel("Credentials", { exact: true })).toHaveValue("MSW, Registered Counselor");
 });
