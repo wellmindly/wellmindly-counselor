@@ -122,6 +122,41 @@ test("a network failure while checking the invite offers Try again", async ({ pa
 
   api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Set up your profile" })).toBeVisible();
+  // Focus lands on the new screen's heading, not on <body>.
+  await expect(page.getByRole("heading", { level: 1, name: "Set up your profile" })).toBeFocused();
   expect(api.count("POST", "/v1/counselors/verify-invite")).toBe(2);
+});
+
+for (const status of [502, 503, 504]) {
+  test(`a ${status} while checking the invite offers Try again, not "link does not work"`, async ({ page, api }) => {
+    api.json("POST", "/v1/counselors/verify-invite", { error: "Service Unavailable" }, status);
+    await page.goto("/setup-profile?token=ci-fake-invite");
+    await expect(page.getByRole("heading", { level: 1, name: "Could not check your invite" })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveText("Could not check your invite. Check your connection and try again.");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByText("This invite link does not work")).toHaveCount(0);
+  });
+}
+
+test("a second failure after Try again is announced and focused", async ({ page, api }) => {
+  api.json("POST", "/v1/counselors/verify-invite", { error: "Service Unavailable" }, 503);
+  await page.goto("/setup-profile?token=ci-fake-invite");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => api.count("POST", "/v1/counselors/verify-invite")).toBe(2);
+  const heading = page.getByRole("heading", { level: 1, name: "Could not check your invite" });
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText("Could not check your invite. Check your connection and try again.");
+});
+
+test("a rejected link after Try again is announced and focused", async ({ page, api }) => {
+  api.json("POST", "/v1/counselors/verify-invite", { error: "Service Unavailable" }, 503);
+  await page.goto("/setup-profile?token=ci-fake-invite");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+
+  api.json("POST", "/v1/counselors/verify-invite", { error: { code: "INVALID_INVITE", message: "Invitation link is invalid or expired" } }, 400);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "This invite link does not work" })).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText("Invitation link is invalid or expired");
+  // A rejected link cannot be fixed by retrying.
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
