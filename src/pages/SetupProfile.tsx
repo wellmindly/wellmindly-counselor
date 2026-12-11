@@ -67,7 +67,10 @@ export const SetupProfile: React.FC = () => {
         }
       })
       .catch((err) => {
-        if (!err?.response) {
+        // No answer, or the server (or a gateway) failed: a retry may work. Only a
+        // 4xx means the link itself was rejected.
+        const status: number | undefined = err?.response?.status;
+        if (!status || status >= 500) {
           setInviteCheckFailed(true);
           setError('Could not check your invite. Check your connection and try again.');
           return;
@@ -80,6 +83,21 @@ export const SetupProfile: React.FC = () => {
   useEffect(() => {
     verifyInvite();
   }, [verifyInvite]);
+
+  // After Try again the button that had focus is gone, so focus would drop to
+  // <body>. Move it to the heading of whatever screen came back (another
+  // failure, a rejected link, or the form), so the result is read out.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const retriedRef = useRef(false);
+  const retryInviteCheck = () => {
+    retriedRef.current = true;
+    verifyInvite();
+  };
+  useEffect(() => {
+    if (loading || !retriedRef.current) return;
+    retriedRef.current = false;
+    headingRef.current?.focus();
+  }, [loading]);
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -182,7 +200,7 @@ export const SetupProfile: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-slate-600">Checking your invite link...</p>
+        <p role="status" className="text-slate-600">Checking your invite link...</p>
       </div>
     );
   }
@@ -192,14 +210,14 @@ export const SetupProfile: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" aria-hidden="true" />
-          <h1 className="text-xl font-semibold text-slate-900 mb-2">
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-slate-900 mb-2 focus:outline-none">
             {inviteCheckFailed ? 'Could not check your invite' : 'This invite link does not work'}
           </h1>
-          <p className="text-slate-600 text-sm">{error}</p>
+          <p role="alert" className="text-slate-600 text-sm">{error}</p>
           {inviteCheckFailed && (
             <button
               type="button"
-              onClick={verifyInvite}
+              onClick={retryInviteCheck}
               className="mt-5 min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Try again
@@ -217,7 +235,7 @@ export const SetupProfile: React.FC = () => {
           <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
             <HeartHandshake className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Set up your profile</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-slate-900 focus:outline-none">Set up your profile</h1>
           <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Add your details to finish setting up.</p>
         </div>
 
