@@ -205,11 +205,11 @@ export const Profile: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 flex items-center space-x-3">
-          <UserIcon className="w-7 h-7 text-indigo-600" />
-          <span>Counselor Profile & Account Settings</span>
+          <UserIcon className="w-7 h-7 text-indigo-600" aria-hidden="true" />
+          <span>Your profile</span>
         </h1>
         <p className="text-slate-500 text-sm mt-1">
-          Manage your public bio, credentials, specializations, login email, and password preferences.
+          Your details, photo and sign-in.
         </p>
       </div>
 
@@ -230,8 +230,8 @@ export const Profile: React.FC = () => {
       {/* Clinical Profile Settings */}
       <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
         <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
-          <Award className="w-5 h-5 text-indigo-600" />
-          <span>Clinical & Professional Details</span>
+          <Award className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+          <span>Profile details</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -382,11 +382,11 @@ export const Profile: React.FC = () => {
         </div>
       </form>
 
-      {/* Account Credentials & Security Settings */}
+      {/* Sign-in email and password */}
       <form onSubmit={handleSaveAccount} className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
         <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
-          <Lock className="w-5 h-5 text-indigo-600" />
-          <span>Account & Security Settings</span>
+          <Lock className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+          <span>Sign-in and password</span>
         </h2>
 
         {accountMessage && (

@@ -153,11 +153,10 @@ test("a session waiting for a note opens on the Sessions page, which links to th
 });
 
 test("today's timing: day and end time, when Join opens, and an ended session without a status", async ({ page, api, signIn, pageErrors }) => {
-  const now = Date.now();
+  // A fixed UTC noon keeps both sessions on the same day whenever the suite runs.
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  await page.clock.install({ time: now });
   const start = now + 25 * MIN;
-  // Both sessions must fall on today (UTC); near midnight one of them would not.
-  const day = (ms: number) => new Date(ms).getUTCDate();
-  test.skip(day(start + 60 * MIN) !== day(now) || day(now - 3 * 60 * MIN) !== day(now), "too close to midnight UTC");
   mockSessions(api, [
     session("ci-soon", riley, start),
     session("ci-unclosed", morgan, now - 3 * 60 * MIN, { startTime: iso(now - 3 * 60 * MIN), endTime: iso(now - 2 * 60 * MIN) }),
@@ -166,8 +165,8 @@ test("today's timing: day and end time, when Join opens, and an ended session wi
   await page.goto("/");
 
   const nextUp = page.getByRole("region", { name: "Next up" });
-  await expect(nextUp).toContainText(/Today, \d{1,2}:\d{2} [AP]M – \d{1,2}:\d{2} [AP]M/);
-  await expect(nextUp).toContainText(/Join opens at \d{1,2}:\d{2} [AP]M/);
+  await expect(nextUp).toContainText("Today, 12:25 PM – 1:25 PM");
+  await expect(nextUp).toContainText("Join opens at 12:15 PM");
 
   // The ended session was never marked complete: the Today list says so, not "Ended".
   const todayList = page.getByRole("region", { name: "Today" });
@@ -176,7 +175,7 @@ test("today's timing: day and end time, when Join opens, and an ended session wi
 
   // The Sessions list gives the same Join time for today's upcoming session.
   await page.goto("/sessions");
-  await expect(page.getByRole("tabpanel")).toContainText(/Join opens at \d{1,2}:\d{2} [AP]M/);
+  await expect(page.getByRole("tabpanel")).toContainText("Join opens at 12:15 PM");
   expect(pageErrors).toEqual([]);
 });
 
@@ -188,4 +187,39 @@ test("no upcoming sessions points to the weekly hours students book from", async
   await expect(nextUp).toContainText("No upcoming sessions.");
   await nextUp.getByRole("link", { name: "Check your availability" }).click();
   await expect(page).toHaveURL(/\/availability$/);
+});
+
+test("a session ending after midnight names the next day, and an ended pending session reads Pending", async ({ page, api, signIn }) => {
+  const now = Date.parse("2026-12-11T23:00:00Z");
+  await page.clock.install({ time: now });
+  mockSessions(api, [
+    session("ci-late", riley, now + 30 * MIN),
+    session("ci-pending", morgan, now - 12 * 60 * MIN, { status: "PENDING" }),
+  ]);
+  await signIn();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Next up" })).toContainText("Today, 11:30 PM – Tomorrow, 12:30 AM");
+  // Same word as the Sessions page badge, not a generic "Ended".
+  const todayList = page.getByRole("region", { name: "Today" });
+  await expect(todayList).toContainText("Pending");
+  await expect(todayList).not.toContainText("Ended");
+});
+
+test("the session tabs fit a 320 px screen", async ({ page, api, signIn }) => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  await page.clock.install({ time: now });
+  await page.setViewportSize({ width: 320, height: 700 });
+  // Two-digit counts, the widest a tab gets in practice.
+  mockSessions(api, Array.from({ length: 12 }, (_, i) =>
+    session(`ci-n${i}`, morgan, now - (i + 2) * DAY, { status: "CONFIRMED" })));
+  await signIn();
+  await page.goto("/sessions?tab=needs-notes");
+  await expect(page.getByRole("tab", { name: /Needs notes/ })).toContainText("12");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBe(0);
+  for (const tab of await page.getByRole("tab").all()) {
+    const box = (await tab.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
 });

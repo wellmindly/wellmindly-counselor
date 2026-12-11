@@ -16,7 +16,7 @@ import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
 import { ENGAGEMENT_WORDS, prepFor } from '../utils/sessionPrep';
-import { bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
+import { STATUS_LABEL, bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
 
 const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
   const hour = Number(
@@ -34,7 +34,7 @@ const card = 'bg-white rounded-2xl border border-slate-200';
 // Same words as the Sessions page badge, so "Ended" never hides a missing status or note.
 const endedLabel = (s: any, nowMs: number) => {
   if (bucketOf(s, nowMs) === 'needsNotes') return s.status === 'COMPLETED' ? 'No note yet' : 'Status not set';
-  return s.status === 'COMPLETED' ? 'Completed' : s.status === 'NO_SHOW' ? 'No-show' : 'Ended';
+  return STATUS_LABEL[s.status] || 'Ended';
 };
 
 export const Dashboard: React.FC = () => {
@@ -133,9 +133,13 @@ export const Dashboard: React.FC = () => {
               <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xl font-semibold text-slate-900 truncate">{studentName(next)}</p>
-                  {/* Day, start and end: "Today, 9:00 AM – 10:00 AM" reads faster than a full date. */}
+                  {/* Day, start and end: "Today, 9:00 AM – 10:00 AM" reads faster than a full date.
+                      An end on another day names that day: "Today, 11:30 PM – Tomorrow, 12:30 AM". */}
                   <p className="mt-1 text-sm text-slate-700">
-                    {formatDayAndClock(next.startTime, timeZone, nowMs)} – {formatClock(new Date(endOf(next)), timeZone)}
+                    {formatDayAndClock(next.startTime, timeZone, nowMs)} –{' '}
+                    {dayKeyInZone(new Date(endOf(next)), timeZone) === dayKeyInZone(next.startTime, timeZone)
+                      ? formatClock(new Date(endOf(next)), timeZone)
+                      : formatDayAndClock(new Date(endOf(next)).toISOString(), timeZone, nowMs)}
                   </p>
                   <p className="mt-0.5 text-sm font-medium text-indigo-700">
                     {describeSessionTiming(startOf(next), endOf(next), nowMs)}
