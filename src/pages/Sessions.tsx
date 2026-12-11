@@ -429,7 +429,7 @@ export const Sessions: React.FC = () => {
         />
       </div>
 
-      <div role="tablist" aria-label="Session groups" className="grid grid-cols-4 gap-1 sm:flex sm:gap-2 border-b border-slate-200">
+      <div role="tablist" aria-label="Session groups" className="flex gap-1 sm:gap-2 border-b border-slate-200">
         {TABS.map((t) => {
           const selected = t.id === activeTab.id;
           return (
@@ -450,7 +450,7 @@ export const Sessions: React.FC = () => {
                   document.getElementById(`tab-${next.param}`)?.focus();
                 }
               }}
-              className={`min-h-11 px-1 sm:px-3 py-1 -mb-px border-b-2 text-[13px] sm:text-sm font-medium whitespace-nowrap flex flex-col sm:flex-row items-center justify-center sm:gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-lg ${
+              className={`flex-auto sm:flex-none min-h-11 px-1 sm:px-3 py-1 -mb-px border-b-2 text-[13px] sm:text-sm font-medium whitespace-nowrap flex flex-col sm:flex-row items-center justify-center sm:gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-lg ${
                 selected ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
