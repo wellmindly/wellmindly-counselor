@@ -13,6 +13,7 @@ import {
   formatRelativeDay,
 } from '../utils/time';
 import { TimeZonePrompt } from '../components/TimeZonePrompt';
+import { hasNoHours } from '../utils/weeklyHours';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
 import { ENGAGEMENT_WORDS, prepFor } from '../utils/sessionPrep';
@@ -39,7 +40,7 @@ const endedLabel = (s: any, nowMs: number) => {
 
 export const Dashboard: React.FC = () => {
   usePageTitle('Dashboard');
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -98,6 +99,22 @@ export const Dashboard: React.FC = () => {
       </div>
 
       <TimeZonePrompt />
+
+      {profile && hasNoHours((profile.availabilities || []).filter((r: any) => r && r.isAvailable !== false)) && (
+        <section aria-labelledby="no-hours-title" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="no-hours-title" className="text-sm font-semibold text-amber-900">Students cannot book you yet</h2>
+            <p className="text-sm text-amber-800 mt-0.5">You have no weekly hours set, and a day without hours is closed.</p>
+          </div>
+          <Link
+            to="/availability"
+            className="min-h-11 px-4 shrink-0 inline-flex items-center justify-center gap-1 rounded-xl bg-white border border-amber-300 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+          >
+            <span>Set weekly hours</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </section>
+      )}
 
       {loading ? (
         <div className="space-y-6" aria-busy="true" aria-label="Loading your sessions">
