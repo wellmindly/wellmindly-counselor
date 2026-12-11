@@ -38,7 +38,7 @@ export const SetupProfile: React.FC = () => {
 
   useEffect(() => {
     if (!token) {
-      setError('Missing invitation token link.');
+      setError('This link is missing its invite code. Open the link in your invite email again.');
       setLoading(false);
       return;
     }
@@ -51,7 +51,7 @@ export const SetupProfile: React.FC = () => {
         }
       })
       .catch((err) => {
-        setError(apiErrorMessage(err, 'Invalid or expired invitation token.'));
+        setError(apiErrorMessage(err, 'This invite link is not valid or has expired. Ask the WellMindly team for a new one.'));
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -97,8 +97,8 @@ export const SetupProfile: React.FC = () => {
       console.error('Avatar setup upload error:', err);
       setError(
         isAxiosError(err)
-          ? apiErrorMessage(err, 'Failed to upload image. Please try another photo.')
-          : (err instanceof Error && err.message) || 'Failed to upload image. Please try another photo.'
+          ? apiErrorMessage(err, 'Could not upload the photo. Please try another one.')
+          : (err instanceof Error && err.message) || 'Could not upload the photo. Please try another one.'
       );
     } finally {
       setUploadingAvatar(false);
@@ -135,7 +135,7 @@ export const SetupProfile: React.FC = () => {
         navigate('/');
       }
     } catch (err: any) {
-      setError(apiErrorMessage(err, 'Profile setup failed'));
+      setError(apiErrorMessage(err, 'Could not finish setting up your profile. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -144,7 +144,7 @@ export const SetupProfile: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-slate-600">Verifying invitation link...</p>
+        <p className="text-slate-600">Checking your invite link...</p>
       </div>
     );
   }
@@ -153,8 +153,8 @@ export const SetupProfile: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
-          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-slate-900 mb-2">Invitation Error</h1>
+          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" aria-hidden="true" />
+          <h1 className="text-xl font-semibold text-slate-900 mb-2">This invite link does not work</h1>
           <p className="text-slate-600 text-sm">{error}</p>
         </div>
       </div>
@@ -166,10 +166,10 @@ export const SetupProfile: React.FC = () => {
       <div className="max-w-xl w-full bg-white rounded-2xl border border-slate-100 p-8">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
-            <HeartHandshake className="w-7 h-7" />
+            <HeartHandshake className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Setup Counselor Profile</h1>
-          <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Complete your profile setup below.</p>
+          <h1 className="text-2xl font-semibold text-slate-900">Set up your profile</h1>
+          <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Add your details to finish setting up.</p>
         </div>
 
         {error && (
@@ -180,7 +180,7 @@ export const SetupProfile: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Email (Invited)</label>
+            <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Sign-in email</label>
             <input
               id="setup-email"
               autoComplete="email"
@@ -192,7 +192,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-password" className="block text-sm font-medium text-slate-700 mb-1">Set Password</label>
+            <label htmlFor="setup-password" className="block text-sm font-medium text-slate-700 mb-1">Choose a password</label>
             <input
               id="setup-password"
               type="password"
@@ -211,7 +211,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-credentials" className="block text-sm font-medium text-slate-700 mb-1">Professional Credentials</label>
+            <label htmlFor="setup-credentials" className="block text-sm font-medium text-slate-700 mb-1">Credentials</label>
             <input
               id="setup-credentials"
               autoComplete="organization-title"
@@ -225,7 +225,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma separated)</label>
+            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma-separated)</label>
             <input
               id="setup-specializations"
               type="text"
@@ -237,7 +237,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-phone" className="block text-sm font-medium text-slate-700 mb-1">Contact Phone</label>
+            <label htmlFor="setup-phone" className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
             <input
               id="setup-phone"
               autoComplete="tel"
@@ -250,7 +250,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-timezone" className="block text-sm font-medium text-slate-700 mb-1">Time Zone</label>
+            <label htmlFor="setup-timezone" className="block text-sm font-medium text-slate-700 mb-1">Time zone</label>
             <select
               id="setup-timezone"
               value={timezone}
@@ -270,8 +270,8 @@ export const SetupProfile: React.FC = () => {
 
           <div>
             <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
-              <Camera className="w-4 h-4 text-indigo-600" />
-              <span>Profile Picture (Optional)</span>
+              <Camera className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+              <span>Photo (optional)</span>
             </p>
 
             <div className="flex items-center space-x-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -284,7 +284,7 @@ export const SetupProfile: React.FC = () => {
                     onError={() => setAvatarLoadFailed(true)}
                   />
                 ) : (
-                  <UserIcon className="w-7 h-7 text-indigo-400" />
+                  <UserIcon className="w-7 h-7 text-indigo-400" aria-hidden="true" />
                 )}
                 {uploadingAvatar && (
                   <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
@@ -299,8 +299,8 @@ export const SetupProfile: React.FC = () => {
                     htmlFor="setup-avatar-upload"
                     className="cursor-pointer min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition-all flex items-center space-x-1.5"
                   >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload photo'}</span>
                   </label>
                   <input
                     id="setup-avatar-upload"
@@ -327,13 +327,13 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-bio" className="block text-sm font-medium text-slate-700 mb-1">Bio / Profile Overview</label>
+            <label htmlFor="setup-bio" className="block text-sm font-medium text-slate-700 mb-1">About you</label>
             <textarea
               id="setup-bio"
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Brief professional overview visible to students..."
+              placeholder="A short introduction students will see"
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
@@ -343,7 +343,7 @@ export const SetupProfile: React.FC = () => {
             disabled={submitting}
             className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm disabled:opacity-50"
           >
-            {submitting ? 'Setting up Profile...' : 'Complete Registration & Sign In'}
+            {submitting ? 'Saving...' : 'Finish and sign in'}
           </button>
         </form>
       </div>
