@@ -215,14 +215,14 @@ export const Profile: React.FC = () => {
 
       {profileError && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-center space-x-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" aria-hidden="true" />
           <span>{profileError}</span>
         </div>
       )}
 
       {message && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center space-x-2">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
           <span>{message}</span>
         </div>
       )}
@@ -237,7 +237,7 @@ export const Profile: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label htmlFor="profile-credentials" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Award className="w-4 h-4 text-indigo-600" />
+              <Award className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Credentials</span>
             </label>
             <input
@@ -253,7 +253,7 @@ export const Profile: React.FC = () => {
 
           <div>
             <label htmlFor="profile-specializations" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Tag className="w-4 h-4 text-indigo-600" />
+              <Tag className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Specializations (comma-separated)</span>
             </label>
             <input
@@ -267,7 +267,7 @@ export const Profile: React.FC = () => {
 
           <div>
             <label htmlFor="profile-phone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Phone className="w-4 h-4 text-indigo-600" />
+              <Phone className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Phone</span>
             </label>
             <input
@@ -282,7 +282,7 @@ export const Profile: React.FC = () => {
 
           <div>
             <label htmlFor="profile-timezone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Globe className="w-4 h-4 text-indigo-600" />
+              <Globe className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Time zone</span>
             </label>
             <select
@@ -302,7 +302,7 @@ export const Profile: React.FC = () => {
 
           <div className="md:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
             <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
-              <Camera className="w-4 h-4 text-indigo-600" />
+              <Camera className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Photo</span>
             </p>
 
@@ -316,7 +316,7 @@ export const Profile: React.FC = () => {
                     onError={() => setAvatarLoadFailed(true)}
                   />
                 ) : (
-                  <UserIcon className="w-8 h-8 text-indigo-400" />
+                  <UserIcon className="w-8 h-8 text-indigo-400" aria-hidden="true" />
                 )}
                 {uploadingAvatar && (
                   <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
@@ -331,7 +331,7 @@ export const Profile: React.FC = () => {
                     htmlFor="counselor-avatar-upload"
                     className="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl transition-all flex items-center space-x-1.5"
                   >
-                    <Upload className="w-3.5 h-3.5" />
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{uploadingAvatar ? 'Uploading...' : 'Upload photo'}</span>
                   </label>
                   <input
@@ -376,8 +376,8 @@ export const Profile: React.FC = () => {
             disabled={saving}
             className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Updating...' : 'Save profile'}</span>
+            <Save className="w-4 h-4" aria-hidden="true" />
+            <span>{saving ? 'Saving...' : 'Save profile'}</span>
           </button>
         </div>
       </form>
@@ -391,14 +391,14 @@ export const Profile: React.FC = () => {
 
         {accountMessage && (
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center space-x-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
             <span>{accountMessage}</span>
           </div>
         )}
 
         {accountError && (
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center space-x-2">
-            <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0" />
+            <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0" aria-hidden="true" />
             <span>{accountError}</span>
           </div>
         )}
@@ -406,7 +406,7 @@ export const Profile: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="md:col-span-2">
             <label htmlFor="profile-email" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Mail className="w-4 h-4 text-indigo-600" />
+              <Mail className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               <span>Sign-in email</span>
             </label>
             <input
@@ -472,8 +472,8 @@ export const Profile: React.FC = () => {
             disabled={accountSaving}
             className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
-            <Lock className="w-4 h-4" />
-            <span>{accountSaving ? 'Updating...' : 'Save sign-in details'}</span>
+            <Lock className="w-4 h-4" aria-hidden="true" />
+            <span>{accountSaving ? 'Saving...' : 'Save sign-in details'}</span>
           </button>
         </div>
       </form>

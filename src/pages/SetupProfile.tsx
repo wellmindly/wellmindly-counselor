@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { isAxiosError } from 'axios';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -23,8 +23,17 @@ export const SetupProfile: React.FC = () => {
 
   const [inviteData, setInviteData] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
   const [password, setPassword] = useState('');
-  const [credentials, setCredentials] = useState('M.Sc. Clinical Psychology, Licensed Counselor');
-  const [specializations, setSpecializations] = useState('Anxiety, Depression, Academic Stress');
+  // Credentials and specializations are shown to students, so they start empty:
+  // a pre-filled example would be published as this counselor's own if left as is.
+  const [credentials, setCredentials] = useState('');
+  const [credentialsError, setCredentialsError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  // verify-invite never answered (offline, server down): a retry may work, so
+  // this is not the same as a link the server rejected.
+  const [inviteCheckFailed, setInviteCheckFailed] = useState(false);
+  const credentialsRef = useRef<HTMLInputElement>(null);
+  const [specializations, setSpecializations] = useState('');
   const [bio, setBio] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState(detectBrowserTimeZone);
@@ -36,25 +45,41 @@ export const SetupProfile: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const verifyInvite = useCallback(() => {
     if (!token) {
-      setError('Missing invitation token link.');
+      setError('This link is missing its invite code. Open the link in your invite email again.');
       setLoading(false);
       return;
     }
 
+    setLoading(true);
+    setError(null);
+    setInviteCheckFailed(false);
     api
       .post('/counselors/verify-invite', { token })
       .then((res) => {
         if (res.data.success) {
           setInviteData(res.data.data);
+          // Use the credentials from the invitation when the API sends them
+          // (verify-invite does not today); never invent any.
+          const invited = res.data.data?.credentials;
+          if (typeof invited === 'string' && invited.trim()) setCredentials(invited.trim());
         }
       })
       .catch((err) => {
-        setError(apiErrorMessage(err, 'Invalid or expired invitation token.'));
+        if (!err?.response) {
+          setInviteCheckFailed(true);
+          setError('Could not check your invite. Check your connection and try again.');
+          return;
+        }
+        setError(apiErrorMessage(err, 'This invite link is not valid or has expired. Ask the WellMindly team for a new one.'));
       })
       .finally(() => setLoading(false));
   }, [token]);
+
+  useEffect(() => {
+    verifyInvite();
+  }, [verifyInvite]);
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -97,8 +122,8 @@ export const SetupProfile: React.FC = () => {
       console.error('Avatar setup upload error:', err);
       setError(
         isAxiosError(err)
-          ? apiErrorMessage(err, 'Failed to upload image. Please try another photo.')
-          : (err instanceof Error && err.message) || 'Failed to upload image. Please try another photo.'
+          ? apiErrorMessage(err, 'Could not upload the photo. Please try another one.')
+          : (err instanceof Error && err.message) || 'Could not upload the photo. Please try another one.'
       );
     } finally {
       setUploadingAvatar(false);
@@ -109,10 +134,23 @@ export const SetupProfile: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    // The server rejects anything shorter (400); say so before the round trip.
-    // minLength on the input covers most browsers, this covers the rest.
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    // The form is noValidate, so these checks are the only ones: each message
+    // sits next to its field (role="alert"), and focus moves to the first problem.
+    // The server rejects a password under 8 characters and empty credentials (400).
+    const pwError = !password
+      ? 'Enter a password.'
+      : password.length < 8
+      ? 'Password must be at least 8 characters long.'
+      : null;
+    const credError = credentials.trim() ? null : 'Enter your credentials.';
+    setPasswordError(pwError);
+    setCredentialsError(credError);
+    if (pwError) {
+      passwordRef.current?.focus();
+      return;
+    }
+    if (credError) {
+      credentialsRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -121,7 +159,7 @@ export const SetupProfile: React.FC = () => {
       const res = await api.post('/counselors/setup-profile', {
         token,
         password,
-        credentials,
+        credentials: credentials.trim(),
         // Drop blanks: an emptied field used to save [""] and show an empty tag to students.
         specializations: specializations.split(',').map((s) => s.trim()).filter(Boolean),
         bio,
@@ -135,7 +173,7 @@ export const SetupProfile: React.FC = () => {
         navigate('/');
       }
     } catch (err: any) {
-      setError(apiErrorMessage(err, 'Profile setup failed'));
+      setError(apiErrorMessage(err, 'Could not finish setting up your profile. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -144,7 +182,7 @@ export const SetupProfile: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-slate-600">Verifying invitation link...</p>
+        <p className="text-slate-600">Checking your invite link...</p>
       </div>
     );
   }
@@ -153,9 +191,20 @@ export const SetupProfile: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-start justify-center p-4 pt-6 [@media(min-height:700px)]:items-center">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-lg border border-slate-100">
-          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-slate-900 mb-2">Invitation Error</h1>
+          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" aria-hidden="true" />
+          <h1 className="text-xl font-semibold text-slate-900 mb-2">
+            {inviteCheckFailed ? 'Could not check your invite' : 'This invite link does not work'}
+          </h1>
           <p className="text-slate-600 text-sm">{error}</p>
+          {inviteCheckFailed && (
+            <button
+              type="button"
+              onClick={verifyInvite}
+              className="mt-5 min-h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+            >
+              Try again
+            </button>
+          )}
         </div>
       </div>
     );
@@ -166,21 +215,21 @@ export const SetupProfile: React.FC = () => {
       <div className="max-w-xl w-full bg-white rounded-2xl border border-slate-100 p-8">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-plum-50 border border-plum-100 rounded-2xl flex items-center justify-center text-plum-600 mx-auto mb-4">
-            <HeartHandshake className="w-7 h-7" />
+            <HeartHandshake className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Setup Counselor Profile</h1>
-          <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Complete your profile setup below.</p>
+          <h1 className="text-2xl font-semibold text-slate-900">Set up your profile</h1>
+          <p className="text-slate-500 text-sm mt-1">Welcome, {inviteData?.firstName}! Add your details to finish setting up.</p>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div>
-            <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Email (Invited)</label>
+            <label htmlFor="setup-email" className="block text-sm font-medium text-slate-700 mb-1">Sign-in email</label>
             <input
               id="setup-email"
               autoComplete="email"
@@ -192,40 +241,68 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-password" className="block text-sm font-medium text-slate-700 mb-1">Set Password</label>
+            <label htmlFor="setup-password" className="block text-sm font-medium text-slate-700 mb-1">Choose a password</label>
             <input
               id="setup-password"
               type="password"
               required
               minLength={8}
+              ref={passwordRef}
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError(null);
+              }}
               placeholder="Minimum 8 characters"
-              aria-describedby="setup-password-hint"
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby={passwordError ? 'setup-password-error setup-password-hint' : 'setup-password-hint'}
+              className={`w-full min-h-11 px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base ${
+                passwordError ? 'border-rose-400' : 'border-slate-300'
+              }`}
             />
+            {passwordError && (
+              <p id="setup-password-error" role="alert" className="text-xs font-medium text-rose-700 mt-1">
+                {passwordError}
+              </p>
+            )}
             <p id="setup-password-hint" className="text-xs text-slate-500 mt-1">
               At least 8 characters.
             </p>
           </div>
 
           <div>
-            <label htmlFor="setup-credentials" className="block text-sm font-medium text-slate-700 mb-1">Professional Credentials</label>
+            <label htmlFor="setup-credentials" className="block text-sm font-medium text-slate-700 mb-1">Credentials</label>
             <input
               id="setup-credentials"
               autoComplete="organization-title"
               type="text"
               required
+              ref={credentialsRef}
               value={credentials}
-              onChange={(e) => setCredentials(e.target.value)}
+              onChange={(e) => {
+                setCredentials(e.target.value);
+                if (credentialsError) setCredentialsError(null);
+              }}
               placeholder="e.g. Licensed Clinical Social Worker (LCSW)"
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
+              aria-invalid={credentialsError ? true : undefined}
+              aria-describedby={credentialsError ? 'setup-credentials-error setup-credentials-hint' : 'setup-credentials-hint'}
+              className={`w-full min-h-11 px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base ${
+                credentialsError ? 'border-rose-400' : 'border-slate-300'
+              }`}
             />
+            {credentialsError && (
+              <p id="setup-credentials-error" role="alert" className="text-xs font-medium text-rose-700 mt-1">
+                {credentialsError}
+              </p>
+            )}
+            <p id="setup-credentials-hint" className="text-xs text-slate-500 mt-1">
+              Shown to students. Enter only qualifications you hold.
+            </p>
           </div>
 
           <div>
-            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma separated)</label>
+            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma-separated)</label>
             <input
               id="setup-specializations"
               type="text"
@@ -237,7 +314,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-phone" className="block text-sm font-medium text-slate-700 mb-1">Contact Phone</label>
+            <label htmlFor="setup-phone" className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
             <input
               id="setup-phone"
               autoComplete="tel"
@@ -250,7 +327,7 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-timezone" className="block text-sm font-medium text-slate-700 mb-1">Time Zone</label>
+            <label htmlFor="setup-timezone" className="block text-sm font-medium text-slate-700 mb-1">Time zone</label>
             <select
               id="setup-timezone"
               value={timezone}
@@ -270,8 +347,8 @@ export const SetupProfile: React.FC = () => {
 
           <div>
             <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
-              <Camera className="w-4 h-4 text-indigo-600" />
-              <span>Profile Picture (Optional)</span>
+              <Camera className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+              <span>Photo (optional)</span>
             </p>
 
             <div className="flex items-center space-x-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -284,7 +361,7 @@ export const SetupProfile: React.FC = () => {
                     onError={() => setAvatarLoadFailed(true)}
                   />
                 ) : (
-                  <UserIcon className="w-7 h-7 text-indigo-400" />
+                  <UserIcon className="w-7 h-7 text-indigo-400" aria-hidden="true" />
                 )}
                 {uploadingAvatar && (
                   <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
@@ -299,8 +376,8 @@ export const SetupProfile: React.FC = () => {
                     htmlFor="setup-avatar-upload"
                     className="cursor-pointer min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition-all flex items-center space-x-1.5"
                   >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload photo'}</span>
                   </label>
                   <input
                     id="setup-avatar-upload"
@@ -327,13 +404,13 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-bio" className="block text-sm font-medium text-slate-700 mb-1">Bio / Profile Overview</label>
+            <label htmlFor="setup-bio" className="block text-sm font-medium text-slate-700 mb-1">About you</label>
             <textarea
               id="setup-bio"
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Brief professional overview visible to students..."
+              placeholder="A short introduction students will see"
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
             />
           </div>
@@ -343,7 +420,7 @@ export const SetupProfile: React.FC = () => {
             disabled={submitting}
             className="w-full min-h-11 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all text-sm disabled:opacity-50"
           >
-            {submitting ? 'Setting up Profile...' : 'Complete Registration & Sign In'}
+            {submitting ? 'Saving...' : 'Finish and sign in'}
           </button>
         </form>
       </div>
