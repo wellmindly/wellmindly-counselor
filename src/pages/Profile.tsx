@@ -93,7 +93,7 @@ export const Profile: React.FC = () => {
       if (s3Url) {
         setAvatarUrl(s3Url);
         setAvatarLoadFailed(false);
-        setMessage('Profile image updated successfully!');
+        setMessage('Photo updated.');
         setProfileError(null);
         await refreshProfile();
       }
@@ -103,8 +103,8 @@ export const Profile: React.FC = () => {
       // "Image is too large (maximum 5 MB)"), then our own pre-upload checks.
       setProfileError(
         isAxiosError(err)
-          ? apiErrorMessage(err, 'Failed to upload image. Please try another photo.')
-          : (err instanceof Error && err.message) || 'Failed to upload image. Please try another photo.'
+          ? apiErrorMessage(err, 'Could not upload the photo. Please try another one.')
+          : (err instanceof Error && err.message) || 'Could not upload the photo. Please try another one.'
       );
       setMessage(null);
     } finally {
@@ -131,12 +131,12 @@ export const Profile: React.FC = () => {
       });
 
       if (res.data.success) {
-        setMessage('Profile updated successfully!');
+        setMessage('Profile saved.');
         setProfileError(null);
         refreshProfile();
       }
     } catch (err: any) {
-      setProfileError(apiErrorMessage(err, 'Failed to update profile.'));
+      setProfileError(apiErrorMessage(err, 'Could not save your profile. Please try again.'));
       setMessage(null);
     } finally {
       setSaving(false);
@@ -171,7 +171,7 @@ export const Profile: React.FC = () => {
       }
 
       if (Object.keys(payload).length === 0) {
-        setAccountError('No changes detected in email or password.');
+        setAccountError('Nothing to save: your email and password are unchanged.');
         setAccountSaving(false);
         return;
       }
@@ -188,14 +188,14 @@ export const Profile: React.FC = () => {
       const res = await api.put('/counselors/me/account', payload);
 
       if (res.data.success) {
-        setAccountMessage('Account security details updated successfully!');
+        setAccountMessage('Sign-in details saved.');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
         refreshProfile();
       }
     } catch (err: any) {
-      setAccountError(apiErrorMessage(err, 'Failed to update account details.'));
+      setAccountError(apiErrorMessage(err, 'Could not save your sign-in details. Please try again.'));
     } finally {
       setAccountSaving(false);
     }
@@ -238,7 +238,7 @@ export const Profile: React.FC = () => {
           <div>
             <label htmlFor="profile-credentials" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Award className="w-4 h-4 text-indigo-600" />
-              <span>Professional Credentials</span>
+              <span>Credentials</span>
             </label>
             <input
               id="profile-credentials"
@@ -254,7 +254,7 @@ export const Profile: React.FC = () => {
           <div>
             <label htmlFor="profile-specializations" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Tag className="w-4 h-4 text-indigo-600" />
-              <span>Specializations (comma separated)</span>
+              <span>Specializations (comma-separated)</span>
             </label>
             <input
               id="profile-specializations"
@@ -268,7 +268,7 @@ export const Profile: React.FC = () => {
           <div>
             <label htmlFor="profile-phone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Phone className="w-4 h-4 text-indigo-600" />
-              <span>Contact Phone</span>
+              <span>Phone</span>
             </label>
             <input
               id="profile-phone"
@@ -283,7 +283,7 @@ export const Profile: React.FC = () => {
           <div>
             <label htmlFor="profile-timezone" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Globe className="w-4 h-4 text-indigo-600" />
-              <span>Primary Time Zone</span>
+              <span>Time zone</span>
             </label>
             <select
               id="profile-timezone"
@@ -303,7 +303,7 @@ export const Profile: React.FC = () => {
           <div className="md:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
             <p className="block text-sm font-semibold text-slate-800 mb-2 flex items-center space-x-2">
               <Camera className="w-4 h-4 text-indigo-600" />
-              <span>Profile Picture & Avatar</span>
+              <span>Photo</span>
             </p>
 
             <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-5">
@@ -332,7 +332,7 @@ export const Profile: React.FC = () => {
                     className="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl transition-all flex items-center space-x-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingAvatar ? 'Uploading Image...' : 'Upload Photo'}</span>
+                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload photo'}</span>
                   </label>
                   <input
                     id="counselor-avatar-upload"
@@ -352,14 +352,14 @@ export const Profile: React.FC = () => {
                   )}
                 </div>
                 <p className="text-2xs text-slate-500">
-                  JPG, PNG, WebP or GIF, up to 15 MB (resized automatically). Professional high-resolution portrait recommended.
+                  JPG, PNG, WebP or GIF, up to 15 MB (resized automatically). A clear, recent photo of your face works best.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="md:col-span-2">
-            <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-700 mb-1">Biography & Clinical Focus</label>
+            <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-700 mb-1">About you</label>
             <textarea
               id="profile-bio"
               rows={4}
@@ -377,7 +377,7 @@ export const Profile: React.FC = () => {
             className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Updating...' : 'Save Profile Details'}</span>
+            <span>{saving ? 'Updating...' : 'Save profile'}</span>
           </button>
         </div>
       </form>
@@ -407,7 +407,7 @@ export const Profile: React.FC = () => {
           <div className="md:col-span-2">
             <label htmlFor="profile-email" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
               <Mail className="w-4 h-4 text-indigo-600" />
-              <span>Login Email Address</span>
+              <span>Sign-in email</span>
             </label>
             <input
               id="profile-email"
@@ -418,16 +418,16 @@ export const Profile: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
-            <p className="text-xs text-slate-500 mt-1">This email is used to log in to the counselor portal.</p>
+            <p className="text-xs text-slate-500 mt-1">You sign in to this portal with this email.</p>
           </div>
 
           <div className="md:col-span-2 pt-2 border-t border-slate-100">
-            <h3 className="text-sm font-semibold text-slate-800 mb-1">Change Password (Optional)</h3>
-            <p className="text-xs text-slate-500 mb-3">Your current password is needed to change your login email or password.</p>
+            <h3 className="text-sm font-semibold text-slate-800 mb-1">Change password (optional)</h3>
+            <p className="text-xs text-slate-500 mb-3">Enter your current password to change your sign-in email or password.</p>
           </div>
 
           <div>
-            <label htmlFor="profile-current-password" className="block text-sm font-medium text-slate-700 mb-1">Current Password</label>
+            <label htmlFor="profile-current-password" className="block text-sm font-medium text-slate-700 mb-1">Current password</label>
             <input
               id="profile-current-password"
               autoComplete="current-password"
@@ -440,7 +440,7 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="profile-new-password" className="block text-sm font-medium text-slate-700 mb-1">New Password</label>
+            <label htmlFor="profile-new-password" className="block text-sm font-medium text-slate-700 mb-1">New password</label>
             <input
               id="profile-new-password"
               autoComplete="new-password"
@@ -453,7 +453,7 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="profile-confirm-password" className="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+            <label htmlFor="profile-confirm-password" className="block text-sm font-medium text-slate-700 mb-1">Confirm new password</label>
             <input
               id="profile-confirm-password"
               autoComplete="new-password"
@@ -473,7 +473,7 @@ export const Profile: React.FC = () => {
             className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition-all flex items-center space-x-2 disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
-            <span>{accountSaving ? 'Updating...' : 'Update Account & Security'}</span>
+            <span>{accountSaving ? 'Updating...' : 'Save sign-in details'}</span>
           </button>
         </div>
       </form>
