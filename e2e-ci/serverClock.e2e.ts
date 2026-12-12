@@ -149,3 +149,75 @@ test("Asia/Kolkata without meta.serverTime: Availability stays on the device's d
   await page.goto("/availability");
   await expect(page.getByRole("button", { name: /^Fri 11 Dec 2026/ })).toHaveAttribute("aria-pressed", "true");
 });
+
+/* The sessions list (and with it the server time) can arrive after the counselor has already
+   chosen a day or a month. A late offset that moves "today", and the clock ticking on, must not
+   take that choice away. */
+function holdSessions(api: ApiMock) {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  api.on("GET", "/v1/counselors/me/sessions", async (route) => {
+    await gate;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true, data: [], meta: { serverTime: iso(KOLKATA_SERVER) } }),
+    });
+  });
+  return release;
+}
+
+const dayButton = (page: import("@playwright/test").Page, label: string) => page.getByRole("button", { name: new RegExp(`^${label}`) });
+
+test("a day picked before the server time arrives stays picked when today moves and time passes", async ({ page, api, signIn, pageErrors }) => {
+  await page.clock.install({ time: KOLKATA_DEVICE });
+  kolkataCounselor(api);
+  const release = holdSessions(api);
+  await signIn();
+  await page.goto("/availability");
+  // Device clock: today is Fri 11 Dec (IST).
+  await expect(dayButton(page, "Fri 11 Dec 2026")).toHaveAttribute("aria-pressed", "true");
+  await dayButton(page, "Sun 13 Dec 2026").click();
+  await expect(dayButton(page, "Sun 13 Dec 2026")).toHaveAttribute("aria-pressed", "true");
+
+  const loaded = page.waitForResponse((r) => r.url().includes("/v1/counselors/me/sessions"));
+  release();
+  await loaded;
+  // The server time moved today to Sat 12 Dec (highlighted, not selected); the pick stays.
+  await expect(dayButton(page, "Sat 12 Dec 2026")).toHaveClass(/bg-indigo-50/);
+  await expect(dayButton(page, "Sat 12 Dec 2026")).toHaveAttribute("aria-pressed", "false");
+  await expect(dayButton(page, "Sun 13 Dec 2026")).toHaveAttribute("aria-pressed", "true");
+
+  await page.clock.fastForward("02:00:00");
+  await expect(dayButton(page, "Sun 13 Dec 2026")).toHaveAttribute("aria-pressed", "true");
+  await expect(dayButton(page, "Sat 12 Dec 2026")).toHaveAttribute("aria-pressed", "false");
+  expect(pageErrors).toEqual([]);
+});
+
+test("a month chosen with Next month before the server time arrives stays shown when today moves and time passes", async ({ page, api, signIn, pageErrors }) => {
+  await page.clock.install({ time: KOLKATA_DEVICE });
+  kolkataCounselor(api);
+  const release = holdSessions(api);
+  await signIn();
+  await page.goto("/availability");
+  await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(page.getByRole("heading", { name: "January 2027" })).toBeVisible();
+
+  const loaded = page.waitForResponse((r) => r.url().includes("/v1/counselors/me/sessions"));
+  release();
+  await loaded;
+  // Give React a moment (real time) to apply the new offset, then check right away, before the
+  // fast-forward brings the device and server days back together.
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("heading", { name: "January 2027" })).toBeVisible();
+  await page.clock.fastForward("02:00:00");
+  await expect(page.getByRole("heading", { name: "January 2027" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "December 2026" })).toHaveCount(0);
+
+  // Back in December, no day was picked, so the selection is the server's today (Sat 12), not the
+  // device's Fri 11: the offset did arrive, and only the month choice was kept.
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(dayButton(page, "Sat 12 Dec 2026")).toHaveAttribute("aria-pressed", "true");
+  expect(pageErrors).toEqual([]);
+});
