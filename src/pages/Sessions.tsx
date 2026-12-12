@@ -7,6 +7,7 @@ import { SessionRow } from '../components/sessions/SessionRow';
 import { formatSessionTime, resolveTimeZone, dayKeyInZone, formatDayHeading, describeTimeZone } from '../utils/time';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
+import { syncServerClock } from '../lib/serverClock';
 import { bucketOf, startOf } from '../utils/sessionState';
 import type { CounselorStatusChange, SessionBucket } from '../utils/sessionState';
 import { readFlagRiskResponse } from '../utils/riskFlag';
@@ -102,6 +103,7 @@ export const Sessions: React.FC = () => {
     api
       .get('/counselors/me/sessions')
       .then((res) => {
+        syncServerClock(res.data);
         if (res.data.success) {
           setSessions(res.data.data);
         }

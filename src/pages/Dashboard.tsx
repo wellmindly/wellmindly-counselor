@@ -15,6 +15,7 @@ import {
 import { TimeZonePrompt } from '../components/TimeZonePrompt';
 import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
+import { syncServerClock } from '../lib/serverClock';
 import { ENGAGEMENT_WORDS, prepFor } from '../utils/sessionPrep';
 import { STATUS_LABEL, bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
 
@@ -52,6 +53,7 @@ export const Dashboard: React.FC = () => {
     api
       .get('/counselors/me/sessions')
       .then((res) => {
+        syncServerClock(res.data);
         if (res.data.success) setSessions(res.data.data);
       })
       .catch((err) => {

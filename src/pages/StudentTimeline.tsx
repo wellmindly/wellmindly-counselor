@@ -6,6 +6,7 @@ import { usePageTitle } from '../lib/usePageTitle';
 import { useAuth } from '../context/AuthContext';
 import { describeTimeZone, formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
 import { useNow } from '../lib/useNow';
+import { syncServerClock } from '../lib/serverClock';
 import { countedSessions, orderStudents } from '../utils/studentList';
 import { STATUS_LABEL, bucketOf, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
 
@@ -31,6 +32,7 @@ export const StudentTimeline: React.FC = () => {
     api
       .get('/counselors/me/sessions')
       .then((res) => {
+        syncServerClock(res.data);
         if (res.data.success) {
           setSessions(res.data.data);
         }
