@@ -17,6 +17,8 @@ import { isCancelled } from '../utils/sessionState';
 import { WeeklyHoursEditor } from '../components/availability/WeeklyHoursEditor';
 import { Modal } from '../components/Modal';
 import { usePageTitle } from '../lib/usePageTitle';
+import { useNow } from '../lib/useNow';
+import { syncServerClock } from '../lib/serverClock';
 import { ChevronLeft, ChevronRight, Trash2, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 interface Exception {
@@ -119,6 +121,7 @@ export const Availability: React.FC = () => {
     api
       .get('/counselors/me/sessions')
       .then((res) => {
+        syncServerClock(res.data);
         if (res.data.success) setSessions(res.data.data);
       })
       .catch((err) => {
@@ -130,10 +133,15 @@ export const Availability: React.FC = () => {
   const activeSessions = useMemo(() => sessions.filter((s) => !isCancelled(s)), [sessions]);
 
   // Calendar ----------------------------------------------------------------
-  const todayKey = dayKeyInZone(new Date(), timeZone);
-  const [selected, setSelected] = useState<string>(todayKey);
+  // "Today" is on the server's clock (lib/serverClock.ts), so it can move once the sessions list
+  // loads. Until the counselor picks a day or another month, the calendar follows it.
+  const nowMs = useNow();
+  const todayKey = dayKeyInZone(new Date(nowMs), timeZone);
+  const [pickedDay, setSelected] = useState<string | null>(null);
+  const selected = pickedDay ?? todayKey;
   const sel = parseYmd(selected);
-  const [monthRef, setMonthRef] = useState<{ y: number; m: number }>({ y: sel.y, m: sel.m });
+  const [pickedMonth, setMonthRef] = useState<{ y: number; m: number } | null>(null);
+  const monthRef = pickedMonth ?? { y: sel.y, m: sel.m };
 
   const firstWeekday = new Date(Date.UTC(monthRef.y, monthRef.m, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(monthRef.y, monthRef.m + 1, 0)).getUTCDate();
@@ -163,7 +171,6 @@ export const Availability: React.FC = () => {
 
   // What a student sees for the selected date, in the counselor's zone.
   const daySlots = useMemo(() => {
-    const nowMs = Date.now();
     return bookableSlots(savedRules, dayStart, dayEnd).map((slot) => {
       const block = exceptions.find((e) => slot.start < new Date(e.endDate).getTime() && slot.end > new Date(e.startDate).getTime());
       const booked = activeSessions.find(
@@ -171,7 +178,7 @@ export const Availability: React.FC = () => {
       );
       return { ...slot, block, booked, past: slot.start <= nowMs };
     });
-  }, [savedRules, dayStart, dayEnd, exceptions, activeSessions]);
+  }, [savedRules, dayStart, dayEnd, exceptions, activeSessions, nowMs]);
   const dayHasBooked = daySlots.some((s) => s.booked);
 
   const [pendingUnblock, setPendingUnblock] = useState<Exception | null>(null);

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, COUNSELOR, COUNSELOR_PROFILE } from "./fixtures";
 import type { ApiMock } from "./fixtures";
 
 /* ============================================================================
@@ -87,4 +87,65 @@ test("Today / Tomorrow follow the server's date when the device is still on yest
   const panel = page.getByRole("tabpanel");
   await expect(panel).toContainText("Today · Sat 12 Dec");
   await expect(panel).not.toContainText("Tomorrow");
+});
+
+/* An Asia/Kolkata counselor (UTC+5:30, the browser itself on UTC): the server is just past local
+   midnight, 00:05 IST on Sat 12 Dec (18:35 UTC Fri), while the device is 30 minutes slow and still on
+   23:35 IST Fri 11 Dec. Day labels, the calendar's today and past slots follow the server's date
+   in the counselor's zone. */
+const KOLKATA_SERVER = Date.parse("2026-12-11T18:35:00Z");
+const KOLKATA_DEVICE = KOLKATA_SERVER - 30 * MIN;
+
+function kolkataCounselor(api: ApiMock) {
+  api.json("GET", "/v1/counselors/me/profile", {
+    success: true,
+    data: {
+      ...COUNSELOR_PROFILE,
+      user: { ...COUNSELOR, timezone: "Asia/Kolkata" },
+      // Friday 18:30-20:30 UTC = Saturday 00:00-02:00 IST: slots at 12:00 AM and 1:00 AM.
+      availabilities: [{ dayOfWeek: 5, startTime: "18:30", endTime: "20:30", isAvailable: true }],
+    },
+  });
+  api.json("GET", "/v1/counselors/me/exceptions", { success: true, data: [] });
+}
+
+test("Asia/Kolkata just past midnight: Sessions and Next up say Today for the new local day", async ({ page, api, signIn, pageErrors }) => {
+  await page.clock.install({ time: KOLKATA_DEVICE });
+  kolkataCounselor(api);
+  // 10:00 IST on Sat 12 Dec.
+  mockSessions(api, [session("ci-ist", Date.parse("2026-12-12T04:30:00Z"))], { serverTime: iso(KOLKATA_SERVER) });
+  await signIn();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Next up" })).toContainText("Today, 10:00 AM");
+
+  await page.goto("/sessions");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("Today · Sat 12 Dec");
+  await expect(panel).not.toContainText("Tomorrow");
+  expect(pageErrors).toEqual([]);
+});
+
+test("Asia/Kolkata just past midnight: Availability opens on the server's today and marks its 12:00 AM slot past", async ({ page, api, signIn, pageErrors }) => {
+  await page.clock.install({ time: KOLKATA_DEVICE });
+  kolkataCounselor(api);
+  mockSessions(api, [], { serverTime: iso(KOLKATA_SERVER) });
+  await signIn();
+  await page.goto("/availability");
+  await expect(page.getByRole("button", { name: /^Sat 12 Dec 2026/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "12:00 AM, Past" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "1:00 AM, Open. Tap to block" })).toBeEnabled();
+  // Picking another day still works and sticks.
+  await page.getByRole("button", { name: /^Sun 13 Dec 2026/ }).click();
+  await expect(page.getByRole("button", { name: /^Sun 13 Dec 2026/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Sat 12 Dec 2026/ })).toHaveAttribute("aria-pressed", "false");
+  expect(pageErrors).toEqual([]);
+});
+
+test("Asia/Kolkata without meta.serverTime: Availability stays on the device's day, as before", async ({ page, api, signIn }) => {
+  await page.clock.install({ time: KOLKATA_DEVICE });
+  kolkataCounselor(api);
+  mockSessions(api, []);
+  await signIn();
+  await page.goto("/availability");
+  await expect(page.getByRole("button", { name: /^Fri 11 Dec 2026/ })).toHaveAttribute("aria-pressed", "true");
 });
