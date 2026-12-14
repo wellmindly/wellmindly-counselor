@@ -1,6 +1,6 @@
 import React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { formatMinutes, validateRanges, type Range, type WeekHours } from '../../utils/weeklyHours';
+import { Copy, Plus, Trash2 } from 'lucide-react';
+import { copyDayTo, formatMinutes, sameWeek, validateRanges, type Range, type WeekHours } from '../../utils/weeklyHours';
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -26,8 +26,14 @@ interface Props {
 
 export const WeeklyHoursEditor: React.FC<Props> = ({ week, onChange, disabled }) => {
   const setDay = (day: number, ranges: Range[]) => onChange(week.map((r, i) => (i === day ? ranges : r)));
+  // Most counselors keep the same hours Monday to Friday: one tap instead of
+  // editing four more days. Offered once Monday has valid hours that differ.
+  const WEEKDAYS = [1, 2, 3, 4, 5];
+  const withMondayCopied = copyDayTo(week, 1, WEEKDAYS);
+  const canCopyMonday = week[1].length > 0 && validateRanges(week[1]) === null && !sameWeek(withMondayCopied, week);
 
   return (
+    <>
     <ul className="divide-y divide-slate-100">
       {DAY_ORDER.map((day) => {
         const ranges = week[day];
@@ -122,5 +128,17 @@ export const WeeklyHoursEditor: React.FC<Props> = ({ week, onChange, disabled })
         );
       })}
     </ul>
+    {canCopyMonday && (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange(withMondayCopied)}
+        className="mt-1 min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline disabled:opacity-50"
+      >
+        <Copy className="w-4 h-4" aria-hidden="true" />
+        Use Monday&apos;s hours for Tuesday to Friday
+      </button>
+    )}
+    </>
   );
 };
