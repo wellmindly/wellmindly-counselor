@@ -575,6 +575,7 @@ export const Sessions: React.FC = () => {
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 id="note-title"
+                autoComplete="off"
                 placeholder="e.g. Follow-up on sleep routine"
                 className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -588,6 +589,7 @@ export const Sessions: React.FC = () => {
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
                 id="note-content"
+                autoComplete="off"
                 placeholder="Write clinical observations, key topics discussed, recommendations..."
                 className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -703,7 +705,8 @@ export const Sessions: React.FC = () => {
                 value={mailSubject}
                 onChange={(e) => setMailSubject(e.target.value)}
                 id="mail-subject"
-                                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                autoComplete="off"
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div>
@@ -715,6 +718,7 @@ export const Sessions: React.FC = () => {
                 value={mailMessage}
                 onChange={(e) => setMailMessage(e.target.value)}
                 id="mail-message"
+                autoComplete="off"
                 placeholder="Compose email message to student..."
                 className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />

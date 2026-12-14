@@ -47,19 +47,33 @@ export function RowMenu({ label, items }: RowMenuProps) {
     setOpen((o) => !o);
   };
 
-  // Decide the direction from the menu's real height (long labels wrap to two lines on a
-  // phone), before paint. An estimate from the item count, ignoring the sticky header,
-  // used to open it upward under the header with its first items hidden.
+  // One layout pass, before paint: measure the menu where it first renders (below the
+  // trigger, from its real height since long labels wrap on a phone), choose the
+  // direction, and scroll once for where it will actually sit. Deciding the direction
+  // and scrolling in separate passes scrolled twice and made the menu jump.
   useLayoutEffect(() => {
-    if (!open || up) return;
+    if (!open) return;
     const menu = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]');
     const trigger = triggerRef.current;
     if (!menu || !trigger) return;
-    const height = menu.getBoundingClientRect().height + 8;
+    const height = menu.getBoundingClientRect().height;
     const rect = trigger.getBoundingClientRect();
     const { top, bottom } = obstructions();
-    if (window.innerHeight - bottom - rect.bottom < height && rect.top - top >= height) setUp(true);
-  }, [open, up]);
+    const gap = 4; // mt-1 / mb-1
+    const need = height + gap + 8; // the menu, its gap and an 8 px margin
+    const flip = window.innerHeight - bottom - rect.bottom < need && rect.top - top >= need;
+    const mTop = flip ? rect.top - gap - height : rect.bottom + gap;
+    const mBottom = mTop + height;
+    // Bring the whole menu into view, clear of the sticky header and the cookie bar.
+    const overTop = top + 8 - mTop;
+    const overBottom = mBottom - (window.innerHeight - bottom - 8);
+    const by = overTop > 0 ? -overTop : overBottom > 0 ? Math.min(overBottom, mTop - top - 8) : 0;
+    if (flip) setUp(true);
+    if (by) {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+    }
+  }, [open]);
 
   const close = (returnFocus: boolean) => {
     setOpen(false);
@@ -70,23 +84,12 @@ export function RowMenu({ label, items }: RowMenuProps) {
     if (!open) return;
     const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
     first?.focus({ preventScroll: true });
-    // Bring the whole menu into view, clear of the sticky header and the cookie bar.
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const menu = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]');
-    if (menu) {
-      const m = menu.getBoundingClientRect();
-      const { top, bottom } = obstructions();
-      const overTop = top + 8 - m.top;
-      const overBottom = m.bottom - (window.innerHeight - bottom - 8);
-      const by = overTop > 0 ? -overTop : overBottom > 0 ? Math.min(overBottom, m.top - top - 8) : 0;
-      if (by) window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
-    }
     const onPointerDown = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open, up]);
+  }, [open]);
 
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     const nodes = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
