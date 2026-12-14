@@ -16,7 +16,10 @@ interface ExpertisePickerProps {
   value: string[];
   onChange: (keys: string[]) => void;
   error?: string | null;
-  /** Attached to the first area button, so a form can move focus here on an error. */
+  /**
+   * Attached to the first chosen area's button (or the first area when none is chosen), so a form
+   * can move focus here on an error. Unchosen buttons are disabled once the limit is reached.
+   */
   firstChipRef?: React.Ref<HTMLButtonElement>;
 }
 
@@ -27,6 +30,13 @@ interface ExpertisePickerProps {
 export const ExpertisePicker: React.FC<ExpertisePickerProps> = ({ idPrefix, areas, value, onChange, error, firstChipRef }) => {
   const labelOf = (key: string) => areas.find((a) => a.key === key)?.label ?? EXPERTISE_AREAS.find((a) => a.key === key)?.label ?? key;
   const atMax = value.length >= MAX_EXPERTISE;
+  const focusKey = areas.some((a) => a.key === value[0]) ? value[0] : areas[0]?.key;
+  const counter =
+    value.length > MAX_EXPERTISE
+      ? `${value.length} chosen \u2014 the limit is ${MAX_EXPERTISE}. Remove one to save.`
+      : value.length === MAX_EXPERTISE
+      ? `${value.length} of ${MAX_EXPERTISE} chosen. Remove one to choose another.`
+      : `${value.length} of ${MAX_EXPERTISE} chosen.`;
   const hintId = `${idPrefix}-expertise-hint`;
   const errorId = `${idPrefix}-expertise-error`;
 
@@ -41,13 +51,13 @@ export const ExpertisePicker: React.FC<ExpertisePickerProps> = ({ idPrefix, area
       </p>
 
       <div className="flex flex-wrap gap-2">
-        {areas.map((area, i) => {
+        {areas.map((area) => {
           const chosen = value.includes(area.key);
           const blocked = !chosen && atMax;
           return (
             <button
               key={area.key}
-              ref={i === 0 ? firstChipRef : undefined}
+              ref={area.key === focusKey ? firstChipRef : undefined}
               type="button"
               aria-pressed={chosen}
               disabled={blocked}
@@ -68,7 +78,7 @@ export const ExpertisePicker: React.FC<ExpertisePickerProps> = ({ idPrefix, area
       </div>
 
       <p className="text-xs text-slate-600 mt-2" aria-live="polite">
-        {value.length} of {MAX_EXPERTISE} chosen{atMax ? '. Remove one to choose another.' : '.'}
+        {counter}
       </p>
 
       {error && (

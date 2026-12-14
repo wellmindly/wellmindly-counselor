@@ -133,17 +133,20 @@ test.describe("profile", () => {
     await expect(areas.getByRole("button", { pressed: true })).toHaveCount(7);
     for (const e of seven) await expect(areas.getByRole("button", { name: e.label, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(areas.getByRole("list", { name: "Your order" }).getByRole("listitem")).toHaveCount(7);
-    await expect(areas.getByText("7 of 6 chosen. Remove one to choose another.")).toBeVisible();
+    await expect(areas.getByText("7 chosen \u2014 the limit is 6. Remove one to save.")).toBeVisible();
     // Adding is blocked; nothing was dropped silently.
     await expect(areas.getByRole("button", { name: "Sleep", exact: true })).toBeDisabled();
 
     await page.getByRole("button", { name: "Save profile" }).click();
     await expect(areas.getByRole("alert")).toHaveText("Choose at most 6 areas of expertise.");
+    // Focus lands on the first chosen area, not on a disabled chip.
+    await expect(areas.getByRole("button", { name: "Procrastination & focus", exact: true })).toBeFocused();
     expect(api.count("PUT", "/v1/counselors/me/profile")).toBe(0);
 
     // The counselor chooses which one to drop.
     await areas.getByRole("button", { name: "Relationships", exact: true }).click();
     await expect(page.getByText("Choose at most 6 areas of expertise.")).toHaveCount(0);
+    await expect(areas.getByText("6 of 6 chosen. Remove one to choose another.")).toBeVisible();
     await page.getByRole("button", { name: "Save profile" }).click();
     await expect(page.getByText("Profile saved.")).toBeVisible();
     expect((api.lastBody("PUT", "/v1/counselors/me/profile") as Record<string, unknown>).expertise).toEqual([
