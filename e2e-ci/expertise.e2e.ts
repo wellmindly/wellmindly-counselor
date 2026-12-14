@@ -111,6 +111,47 @@ test.describe("profile", () => {
     await expect(areas.getByRole("button", { pressed: true })).toHaveCount(1);
   });
 
+  test("a legacy profile with 7 areas shows all 7 and blocks the save until one is removed", async ({ page, api, signIn, pageErrors }) => {
+    const seven = [
+      { key: "procrastination", label: "Procrastination & focus" },
+      { key: "anxiety", label: "Anxiety" },
+      { key: "low_mood", label: "Low mood & depression" },
+      { key: "self_harm", label: "Self-harm & suicidal thoughts" },
+      { key: "relationships", label: "Relationships" },
+      { key: "lgbtq", label: "LGBTQ+ affirmative" },
+      { key: "gender_identity", label: "Gender & identity" },
+    ];
+    api.json("GET", "/v1/counselors/me/profile", {
+      success: true,
+      data: { ...COUNSELOR_PROFILE, specializations: seven.map((e) => e.label), expertise: seven },
+    });
+    api.json("PUT", "/v1/counselors/me/profile", { success: true, data: {} });
+    await signIn();
+    await page.goto("/profile");
+
+    const areas = page.getByRole("group", { name: "Areas of expertise", exact: true });
+    await expect(areas.getByRole("button", { pressed: true })).toHaveCount(7);
+    for (const e of seven) await expect(areas.getByRole("button", { name: e.label, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(areas.getByRole("list", { name: "Your order" }).getByRole("listitem")).toHaveCount(7);
+    await expect(areas.getByText("7 of 6 chosen. Remove one to choose another.")).toBeVisible();
+    // Adding is blocked; nothing was dropped silently.
+    await expect(areas.getByRole("button", { name: "Sleep", exact: true })).toBeDisabled();
+
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await expect(areas.getByRole("alert")).toHaveText("Choose at most 6 areas of expertise.");
+    expect(api.count("PUT", "/v1/counselors/me/profile")).toBe(0);
+
+    // The counselor chooses which one to drop.
+    await areas.getByRole("button", { name: "Relationships", exact: true }).click();
+    await expect(page.getByText("Choose at most 6 areas of expertise.")).toHaveCount(0);
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await expect(page.getByText("Profile saved.")).toBeVisible();
+    expect((api.lastBody("PUT", "/v1/counselors/me/profile") as Record<string, unknown>).expertise).toEqual([
+      "procrastination", "anxiety", "low_mood", "self_harm", "lgbtq", "gender_identity",
+    ]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("removing every area blocks the save with a message", async ({ page, api, signIn }) => {
     await signIn();
     await page.goto("/profile");

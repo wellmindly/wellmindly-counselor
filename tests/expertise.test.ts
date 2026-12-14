@@ -44,9 +44,13 @@ test('without expertise, labels and keys in specializations are matched; free te
   assert.deepEqual(initialExpertiseKeys(profile), ['anxiety', 'burnout', 'academic_stress']);
 });
 
-test('initial keys drop unknown keys and stop at 6', () => {
-  const keys = ['grief', 'nope', 'sleep', 'trauma', 'family', 'career', 'burnout', 'anxiety'];
-  assert.deepEqual(initialExpertiseKeys({ expertise: keys.map((key) => ({ key })) }), ['grief', 'sleep', 'trauma', 'family', 'career', 'burnout']);
+test('initial keys drop unknown keys but keep every known one, even past 6', () => {
+  const keys = ['grief', 'nope', 'sleep', 'trauma', 'family', 'career', 'burnout', 'anxiety', 'sleep'];
+  const initial = initialExpertiseKeys({ expertise: keys.map((key) => ({ key })) });
+  assert.deepEqual(initial, ['grief', 'sleep', 'trauma', 'family', 'career', 'burnout', 'anxiety']);
+  // Seven cannot be saved until the counselor removes one; nothing is dropped for them.
+  assert.equal(expertiseError(initial), 'Choose at most 6 areas of expertise.');
+  assert.equal(expertiseError(toggleExpertise(initial, 'career')), null);
   assert.deepEqual(initialExpertiseKeys(null), []);
   assert.deepEqual(initialExpertiseKeys({}), []);
 });

@@ -60,7 +60,9 @@ export function readExpertiseAreas(body: unknown): ExpertiseArea[] | null {
 /**
  * The keys a saved profile holds, in the counselor's order. Uses `expertise` ([{key,label}]) when the
  * backend sends it; otherwise matches `specializations` labels to the list. Unknown values are left
- * out: the counselor picks again rather than saving text the server would reject.
+ * out: the counselor picks again rather than saving text the server would reject. Not capped: a
+ * legacy profile can hold more than MAX_EXPERTISE areas, and the counselor chooses which to drop
+ * (expertiseError blocks the save until then) rather than losing one silently.
  */
 export function initialExpertiseKeys(
   profile: { expertise?: unknown; specializations?: unknown } | null | undefined,
@@ -84,7 +86,6 @@ export function initialExpertiseKeys(
   const out: string[] = [];
   for (const key of raw) {
     if (known.has(key) && !out.includes(key)) out.push(key);
-    if (out.length === MAX_EXPERTISE) break;
   }
   return out;
 }
