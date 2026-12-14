@@ -79,6 +79,28 @@ export class ApiMock {
   }
 }
 
+/** The fixed list served by GET /v1/counselors/expertise-areas (wellmindly-backend src/lib/expertiseAreas.ts). */
+export const EXPERTISE_AREAS = [
+  { key: "academic_stress", label: "Academic stress" },
+  { key: "exam_anxiety", label: "Exam anxiety" },
+  { key: "anxiety", label: "Anxiety" },
+  { key: "low_mood", label: "Low mood & depression" },
+  { key: "burnout", label: "Burnout" },
+  { key: "procrastination", label: "Procrastination & focus" },
+  { key: "sleep", label: "Sleep" },
+  { key: "self_esteem", label: "Self-esteem & confidence" },
+  { key: "relationships", label: "Relationships" },
+  { key: "family", label: "Family issues" },
+  { key: "loneliness", label: "Loneliness & homesickness" },
+  { key: "career", label: "Career & direction" },
+  { key: "grief", label: "Grief & loss" },
+  { key: "trauma", label: "Trauma" },
+  { key: "self_harm", label: "Self-harm & suicidal thoughts" },
+  { key: "lgbtq", label: "LGBTQ+ affirmative" },
+  { key: "gender_identity", label: "Gender & identity" },
+  { key: "mens_issues", label: "Men's issues" },
+];
+
 export const COUNSELOR = {
   id: "ci-counselor",
   email: "counselor@example.test",
@@ -92,6 +114,7 @@ export const COUNSELOR_PROFILE = {
   id: "ci-counselor-profile",
   credentials: "MSc Psychology",
   specializations: ["Anxiety"],
+  expertise: [{ key: "anxiety", label: "Anxiety" }],
   bio: "CI counselor",
   phone: "",
   avatarUrl: "",
@@ -126,6 +149,7 @@ export const test = base.extend<Fixtures>({
       },
     );
     api.json("GET", "/v1/counselors/me/profile", { success: true, data: COUNSELOR_PROFILE });
+    api.json("GET", "/v1/counselors/expertise-areas", { success: true, data: EXPERTISE_AREAS, meta: { max: 6 } });
     await use(api);
   }, { auto: true }],
 

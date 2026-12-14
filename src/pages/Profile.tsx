@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage, resolveAvatarUrl } from '../api';
@@ -10,15 +10,21 @@ import {
   compressImageForUpload,
 } from '../utils/imageCompressor';
 import { canonicalTimeZone, timezoneOptionsFor } from '../utils/time';
-import { User as UserIcon, Save, CheckCircle2, AlertCircle, Globe, Phone, Award, Tag, Lock, Mail, ShieldAlert, Upload, Camera } from 'lucide-react';
+import { User as UserIcon, Save, CheckCircle2, AlertCircle, Globe, Phone, Award, Lock, Mail, ShieldAlert, Upload, Camera } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
+import { ExpertisePicker } from '../components/ExpertisePicker';
+import { useExpertiseAreas } from '../lib/useExpertiseAreas';
+import { expertiseError, initialExpertiseKeys } from '../utils/expertise';
 
 export const Profile: React.FC = () => {
   usePageTitle('Profile');
   const { user, profile, refreshProfile } = useAuth();
 
   const [credentials, setCredentials] = useState('');
-  const [specializations, setSpecializations] = useState('');
+  const expertiseAreas = useExpertiseAreas();
+  const [expertise, setExpertise] = useState<string[]>([]);
+  const [expertiseProblem, setExpertiseProblem] = useState<string | null>(null);
+  const firstExpertiseRef = useRef<HTMLButtonElement>(null);
   const [bio, setBio] = useState('');
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -42,7 +48,8 @@ export const Profile: React.FC = () => {
   useEffect(() => {
     if (profile) {
       setCredentials(profile.credentials || '');
-      setSpecializations(Array.isArray(profile.specializations) ? profile.specializations.join(', ') : '');
+      // Saved free text that matches no area is left out; the counselor picks again.
+      setExpertise(initialExpertiseKeys(profile));
       setBio(profile.bio || '');
       setPhone(profile.phone || '');
       setAvatarUrl(profile.avatarUrl || '');
@@ -115,15 +122,20 @@ export const Profile: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setMessage(null);
     setProfileError(null);
+    const problem = expertiseError(expertise);
+    setExpertiseProblem(problem);
+    if (problem) {
+      firstExpertiseRef.current?.focus();
+      return;
+    }
+    setSaving(true);
 
     try {
       const res = await api.put('/counselors/me/profile', {
         credentials,
-        // Drop blanks: an emptied field used to save [""] and show an empty tag to students.
-        specializations: specializations.split(',').map((s) => s.trim()).filter(Boolean),
+        expertise,
         bio,
         phone,
         avatarUrl,
@@ -252,16 +264,16 @@ export const Profile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="profile-specializations" className="block text-sm font-medium text-slate-700 mb-1 flex items-center space-x-2">
-              <Tag className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-              <span>Specializations (comma-separated)</span>
-            </label>
-            <input
-              id="profile-specializations"
-              type="text"
-              value={specializations}
-              onChange={(e) => setSpecializations(e.target.value)}
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            <ExpertisePicker
+              idPrefix="profile"
+              areas={expertiseAreas}
+              value={expertise}
+              onChange={(keys) => {
+                setExpertise(keys);
+                if (expertiseProblem) setExpertiseProblem(null);
+              }}
+              error={expertiseProblem}
+              firstChipRef={firstExpertiseRef}
             />
           </div>
 

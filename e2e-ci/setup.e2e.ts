@@ -16,9 +16,10 @@ test("the setup form uses plain labels and signs the counselor in", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "Set up your profile" })).toBeVisible();
   await expect(page.getByLabel("Sign-in email")).toHaveValue(INVITE.email);
   // Each label's accessible name is just its text: the icons are hidden from screen readers.
-  for (const name of ["Choose a password", "Credentials", "Specializations (comma-separated)", "Phone", "Time zone", "About you"]) {
+  for (const name of ["Choose a password", "Credentials", "Phone", "Time zone", "About you"]) {
     await expect(page.getByLabel(name, { exact: true })).toBeVisible();
   }
+  await expect(page.getByRole("group", { name: "Areas of expertise", exact: true })).toBeVisible();
 
   // Password problems are announced next to the field, and focus moves there.
   const password = page.getByLabel("Choose a password", { exact: true });
@@ -39,9 +40,10 @@ test("the setup form uses plain labels and signs the counselor in", async ({ pag
 
   await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
   await page.getByLabel("Credentials", { exact: true }).fill("MA Counseling");
+  await page.getByRole("button", { name: "Anxiety", exact: true }).click();
   await page.getByRole("button", { name: "Finish and sign in" }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(api.lastBody("POST", "/v1/counselors/setup-profile")).toMatchObject({ token: "ci-fake-invite", password: "long-enough-1", credentials: "MA Counseling" });
+  expect(api.lastBody("POST", "/v1/counselors/setup-profile")).toMatchObject({ token: "ci-fake-invite", password: "long-enough-1", credentials: "MA Counseling", expertise: ["anxiety"] });
   expect(pageErrors).toEqual([]);
 });
 
@@ -55,24 +57,28 @@ test("an expired invite explains what to do", async ({ page, api }) => {
 // values, which were published to students when a counselor left them as is.
 const OLD_DEFAULTS = ["M.Sc. Clinical Psychology", "Licensed Counselor", "Depression", "Academic Stress"];
 
-test("credentials and specializations start empty and the payload has no invented defaults", async ({ page, api }) => {
+test("credentials and areas of expertise start empty and the payload has no invented defaults", async ({ page, api }) => {
   api.json("POST", "/v1/counselors/verify-invite", { success: true, data: INVITE });
   api.json("POST", "/v1/counselors/setup-profile", { success: true, data: { token: "ci-fake-token", user: COUNSELOR } });
   api.json("GET", "/v1/counselors/me/sessions", { success: true, data: [] });
   await page.goto("/setup-profile?token=ci-fake-invite");
 
   await expect(page.getByLabel("Credentials", { exact: true })).toHaveValue("");
-  await expect(page.getByLabel("Specializations (comma-separated)", { exact: true })).toHaveValue("");
+  const areas = page.getByRole("group", { name: "Areas of expertise", exact: true });
+  await expect(areas.getByRole("button", { pressed: true })).toHaveCount(0);
+  await expect(areas.getByText("0 of 6 chosen.")).toBeVisible();
   await expect(page.getByLabel("About you", { exact: true })).toHaveValue("");
 
   await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
   await page.getByLabel("Credentials", { exact: true }).fill("  MA Counseling  ");
+  await areas.getByRole("button", { name: "Sleep", exact: true }).click();
   await page.getByRole("button", { name: "Finish and sign in" }).click();
   await expect(page).toHaveURL(/\/$/);
 
   const body = api.lastBody("POST", "/v1/counselors/setup-profile") as Record<string, unknown>;
   expect(body.credentials).toBe("MA Counseling");
-  expect(body.specializations).toEqual([]);
+  expect(body.expertise).toEqual(["sleep"]);
+  expect(body).not.toHaveProperty("specializations");
   expect(body.bio).toBe("");
   for (const old of OLD_DEFAULTS) expect(JSON.stringify(body)).not.toContain(old);
 });
@@ -109,6 +115,7 @@ test("a server error on submit is announced", async ({ page, api }) => {
   await page.goto("/setup-profile?token=ci-fake-invite");
   await page.getByLabel("Choose a password", { exact: true }).fill("long-enough-1");
   await page.getByLabel("Credentials", { exact: true }).fill("MA Counseling");
+  await page.getByRole("button", { name: "Anxiety", exact: true }).click();
   await page.getByRole("button", { name: "Finish and sign in" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "This account is already set up. Sign in instead." })).toBeVisible();
   await expect(page).toHaveURL(/\/setup-profile/);
