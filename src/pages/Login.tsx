@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api, apiErrorMessage, SESSION_EXPIRED_FLAG, SESSION_EXPIRED_MESSAGE } from '../api';
 import { Lock, Mail, HeartHandshake, AlertCircle, ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
@@ -7,7 +7,11 @@ import { usePageTitle } from '../lib/usePageTitle';
 
 export const Login: React.FC = () => {
   usePageTitle('Sign in');
-  const [mode, setMode] = useState<'login' | 'forgot-password'>('login');
+  // /login?mode=forgot opens the reset request directly (from an expired reset link).
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState<'login' | 'forgot-password'>(() =>
+    searchParams.get('mode') === 'forgot' ? 'forgot-password' : 'login'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
