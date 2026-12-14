@@ -566,26 +566,36 @@ export const Sessions: React.FC = () => {
             <h3 id="note-modal-title" className="text-lg font-semibold text-slate-900">
               {editingNote ? 'Continue Draft Note' : 'Add Session Note'} ({activeSessionNote.student?.firstName})
             </h3>
-            <input
-              type="text"
-              value={noteTitle}
-              onChange={(e) => setNoteTitle(e.target.value)}
-              aria-label="Note title"
-              placeholder="Note Title"
-              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <textarea
-              rows={4}
-              value={noteContent}
-              onChange={(e) => setNoteContent(e.target.value)}
-              aria-label="Session note"
-              placeholder="Write clinical observations, key topics discussed, recommendations..."
-              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+            <div>
+              <label htmlFor="note-title" className="block text-xs font-semibold text-slate-600 mb-1">
+                Note title (optional)
+              </label>
+              <input
+                type="text"
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+                id="note-title"
+                placeholder="e.g. Follow-up on sleep routine"
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="note-content" className="block text-xs font-semibold text-slate-600 mb-1">
+                Session note
+              </label>
+              <textarea
+                rows={4}
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                id="note-content"
+                placeholder="Write clinical observations, key topics discussed, recommendations..."
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
             {noteError && (
               <p className="text-xs font-medium text-rose-700" role="alert">{noteError}</p>
             )}
-            <label className="flex items-center space-x-2 text-xs font-medium text-slate-600">
+            <label className="flex items-center gap-2 min-h-11 text-xs font-medium text-slate-600">
               <input
                 type="checkbox"
                 checked={isPrivate}
@@ -684,23 +694,32 @@ export const Sessions: React.FC = () => {
             <h3 id="mail-modal-title" className="text-lg font-semibold text-slate-900">
               Email Student: {activeMailStudent.student?.firstName} {activeMailStudent.student?.lastName}
             </h3>
-            <input
-              type="text"
-              value={mailSubject}
-              onChange={(e) => setMailSubject(e.target.value)}
-              aria-label="Email subject"
-              placeholder="Subject"
-              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <textarea
-              rows={4}
-              value={mailMessage}
-              onChange={(e) => setMailMessage(e.target.value)}
-              aria-label="Email message"
-              placeholder="Compose email message to student..."
-              className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <div className="flex justify-end space-x-3 pt-2">
+            <div>
+              <label htmlFor="mail-subject" className="block text-xs font-semibold text-slate-600 mb-1">
+                Subject
+              </label>
+              <input
+                type="text"
+                value={mailSubject}
+                onChange={(e) => setMailSubject(e.target.value)}
+                id="mail-subject"
+                                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="mail-message" className="block text-xs font-semibold text-slate-600 mb-1">
+                Message
+              </label>
+              <textarea
+                rows={4}
+                value={mailMessage}
+                onChange={(e) => setMailMessage(e.target.value)}
+                id="mail-message"
+                placeholder="Compose email message to student..."
+                className="w-full min-h-11 px-4 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 onClick={() => setActiveMailStudent(null)}
                 className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
