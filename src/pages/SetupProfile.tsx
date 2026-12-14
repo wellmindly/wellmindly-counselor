@@ -13,6 +13,9 @@ import {
 import { detectBrowserTimeZone, timezoneOptionsFor } from '../utils/time';
 import { HeartHandshake, AlertCircle, Camera, Upload, User as UserIcon } from 'lucide-react';
 import { usePageTitle } from '../lib/usePageTitle';
+import { ExpertisePicker } from '../components/ExpertisePicker';
+import { useExpertiseAreas } from '../lib/useExpertiseAreas';
+import { expertiseError } from '../utils/expertise';
 
 export const SetupProfile: React.FC = () => {
   usePageTitle('Set up your profile');
@@ -23,7 +26,7 @@ export const SetupProfile: React.FC = () => {
 
   const [inviteData, setInviteData] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
   const [password, setPassword] = useState('');
-  // Credentials and specializations are shown to students, so they start empty:
+  // Credentials and areas of expertise are shown to students, so they start empty:
   // a pre-filled example would be published as this counselor's own if left as is.
   const [credentials, setCredentials] = useState('');
   const [credentialsError, setCredentialsError] = useState<string | null>(null);
@@ -33,7 +36,10 @@ export const SetupProfile: React.FC = () => {
   // this is not the same as a link the server rejected.
   const [inviteCheckFailed, setInviteCheckFailed] = useState(false);
   const credentialsRef = useRef<HTMLInputElement>(null);
-  const [specializations, setSpecializations] = useState('');
+  const expertiseAreas = useExpertiseAreas();
+  const [expertise, setExpertise] = useState<string[]>([]);
+  const [expertiseProblem, setExpertiseProblem] = useState<string | null>(null);
+  const firstExpertiseRef = useRef<HTMLButtonElement>(null);
   const [bio, setBio] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState(detectBrowserTimeZone);
@@ -158,21 +164,28 @@ export const SetupProfile: React.FC = () => {
     setError(null);
     // The form is noValidate, so these checks are the only ones: each message
     // sits next to its field (role="alert"), and focus moves to the first problem.
-    // The server rejects a password under 8 characters and empty credentials (400).
+    // The server rejects a password under 8 characters, empty credentials and
+    // anything but 1 to 6 areas of expertise (400).
     const pwError = !password
       ? 'Enter a password.'
       : password.length < 8
       ? 'Password must be at least 8 characters long.'
       : null;
     const credError = credentials.trim() ? null : 'Enter your credentials.';
+    const areaError = expertiseError(expertise);
     setPasswordError(pwError);
     setCredentialsError(credError);
+    setExpertiseProblem(areaError);
     if (pwError) {
       passwordRef.current?.focus();
       return;
     }
     if (credError) {
       credentialsRef.current?.focus();
+      return;
+    }
+    if (areaError) {
+      firstExpertiseRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -182,8 +195,7 @@ export const SetupProfile: React.FC = () => {
         token,
         password,
         credentials: credentials.trim(),
-        // Drop blanks: an emptied field used to save [""] and show an empty tag to students.
-        specializations: specializations.split(',').map((s) => s.trim()).filter(Boolean),
+        expertise,
         bio,
         phone,
         timezone,
@@ -324,14 +336,16 @@ export const SetupProfile: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="setup-specializations" className="block text-sm font-medium text-slate-700 mb-1">Specializations (comma-separated)</label>
-            <input
-              id="setup-specializations"
-              type="text"
-              value={specializations}
-              onChange={(e) => setSpecializations(e.target.value)}
-              placeholder="e.g. Anxiety, Stress Management, CBT"
-              className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base"
+            <ExpertisePicker
+              idPrefix="setup"
+              areas={expertiseAreas}
+              value={expertise}
+              onChange={(keys) => {
+                setExpertise(keys);
+                if (expertiseProblem) setExpertiseProblem(null);
+              }}
+              error={expertiseProblem}
+              firstChipRef={firstExpertiseRef}
             />
           </div>
 
