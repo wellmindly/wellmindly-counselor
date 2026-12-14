@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 
@@ -20,12 +20,20 @@ interface RowMenuProps {
   items: RowMenuItem[];
 }
 
-const ITEM_HEIGHT = 44;
+/** Space the page header and the cookie bar take at the top and foot of the screen. */
+function obstructions() {
+  const header = document.querySelector('header');
+  const top = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+  // The cookie bar (when showing) covers the foot of the screen; count it as not there.
+  const bottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-obstruction')) || 0;
+  return { top: Math.max(0, top), bottom };
+}
 
 /**
  * The "..." overflow menu on a session row. Keyboard: Enter/Space/ArrowDown open,
  * arrows/Home/End move, Escape closes and returns focus to the trigger.
- * It opens upward when there is no room below.
+ * It opens upward only when it does not fit below and fits whole between the sticky
+ * header and the trigger; otherwise it opens downward and the page scrolls to show it.
  */
 export function RowMenu({ label, items }: RowMenuProps) {
   const [open, setOpen] = useState(false);
@@ -35,15 +43,23 @@ export function RowMenu({ label, items }: RowMenuProps) {
   const menuId = useId();
 
   const toggle = () => {
-    if (!open && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const needed = items.length * ITEM_HEIGHT + 16;
-      // The cookie bar (when showing) covers the foot of the screen; count it as not there.
-      const covered = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-obstruction')) || 0;
-      setUp(window.innerHeight - covered - rect.bottom < needed && rect.top > needed);
-    }
+    if (!open) setUp(false);
     setOpen((o) => !o);
   };
+
+  // Decide the direction from the menu's real height (long labels wrap to two lines on a
+  // phone), before paint. An estimate from the item count, ignoring the sticky header,
+  // used to open it upward under the header with its first items hidden.
+  useLayoutEffect(() => {
+    if (!open || up) return;
+    const menu = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]');
+    const trigger = triggerRef.current;
+    if (!menu || !trigger) return;
+    const height = menu.getBoundingClientRect().height + 8;
+    const rect = trigger.getBoundingClientRect();
+    const { top, bottom } = obstructions();
+    if (window.innerHeight - bottom - rect.bottom < height && rect.top - top >= height) setUp(true);
+  }, [open, up]);
 
   const close = (returnFocus: boolean) => {
     setOpen(false);
@@ -54,15 +70,23 @@ export function RowMenu({ label, items }: RowMenuProps) {
     if (!open) return;
     const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
     first?.focus({ preventScroll: true });
-    // Bring the whole menu into view, clear of the cookie bar (scroll-padding-bottom).
+    // Bring the whole menu into view, clear of the sticky header and the cookie bar.
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    wrapRef.current?.querySelector<HTMLElement>('[role="menu"]')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    const menu = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]');
+    if (menu) {
+      const m = menu.getBoundingClientRect();
+      const { top, bottom } = obstructions();
+      const overTop = top + 8 - m.top;
+      const overBottom = m.bottom - (window.innerHeight - bottom - 8);
+      const by = overTop > 0 ? -overTop : overBottom > 0 ? Math.min(overBottom, m.top - top - 8) : 0;
+      if (by) window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+    }
     const onPointerDown = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  }, [open, up]);
 
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     const nodes = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
