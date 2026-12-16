@@ -124,6 +124,9 @@ export function SessionRow({
   // A second visible button for a completed session that has no engagement
   // record yet: the "After session" sheet (engagement, risk concern).
   let afterSession: Primary | null = null;
+  // On Needs notes the note is the point of the tab, so it is always a visible button, also
+  // when the primary action is "Mark complete".
+  let noteAction: Primary | null = null;
   const meetingLink = meetingLinkOf(session);
   // Inside the join window but the API has no room for it yet: say so rather
   // than showing a Join button that opens the video host's home page.
@@ -143,6 +146,13 @@ export function SessionRow({
         label: 'Mark complete',
         icon: <CheckCircle2 className="w-4 h-4" aria-hidden="true" />,
         run: () => onStatus(session, 'COMPLETED'),
+        tone: 'soft',
+      };
+      noteAction = {
+        key: 'note',
+        label: drafts.length > 0 ? 'Finish note' : 'Write note',
+        icon: <FileText className="w-4 h-4" aria-hidden="true" />,
+        run: () => (drafts.length > 0 ? onDraft(session, drafts[drafts.length - 1]) : onNote(session)),
         tone: 'soft',
       };
     } else {
@@ -176,7 +186,7 @@ export function SessionRow({
         href: meetingLink ?? undefined,
       });
     }
-    if (primary?.key !== 'note') {
+    if (primary?.key !== 'note' && !noteAction) {
       menu.push({
         key: 'note',
         label: finals.length > 0 || drafts.length > 0 ? 'Add another note' : 'Write note',
@@ -233,12 +243,19 @@ export function SessionRow({
     }
   }
 
+  // The student-cancel route stores "Cancelled by student" as the reason when none was given,
+  // which only repeats the badge: show a reason only when it says something more.
+  const reason =
+    cancelled && session.cancellationReason && session.cancellationReason.trim().toLowerCase() !== badgeLabel.trim().toLowerCase()
+      ? session.cancellationReason
+      : null;
+
   const hint = (() => {
     if (bucket === 'needsNotes') {
       if (session.status === 'COMPLETED') return drafts.length > 0 ? 'Draft note saved' : 'No note yet';
       return drafts.length > 0 ? 'Draft note saved' : null;
     }
-    if (cancelled && session.cancellationReason) return session.cancellationReason;
+    if (reason) return reason;
     // Today's sessions say when the room opens, so the counselor knows when Join appears.
     if (
       bucket === 'upcoming' &&
@@ -279,7 +296,7 @@ export function SessionRow({
             aria-hidden="true"
           />
         </button>
-        {(primary || afterSession || linkPending) && (
+        {(primary || noteAction || afterSession || linkPending) && (
           <div className="order-last basis-full pl-[5rem] pb-2 flex flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:pl-0 sm:pb-0">
           {linkPending && <span className="min-h-11 inline-flex items-center text-sm font-medium text-amber-800">Link not ready yet</span>}
           {primary && (primary.href ? (
@@ -304,6 +321,17 @@ export function SessionRow({
               <span className="sr-only"> for {name}</span>
             </button>
           ))}
+          {noteAction && (
+            <button
+              type="button"
+              onClick={noteAction.run}
+              className={`${primaryBase} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`}
+            >
+              {noteAction.icon}
+              <span>{noteAction.label}</span>
+              <span className="sr-only"> for {name}</span>
+            </button>
+          )}
           {afterSession && (
             <button
               type="button"
@@ -325,10 +353,10 @@ export function SessionRow({
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
             <dt className="text-slate-500">When</dt>
             <dd className="text-slate-800">{formatSessionTime(session.startTime, timeZone, { utc: true })}</dd>
-            {cancelled && session.cancellationReason && (
+            {reason && (
               <>
                 <dt className="text-slate-500">Reason</dt>
-                <dd className="text-slate-800 break-words">{session.cancellationReason}</dd>
+                <dd className="text-slate-800 break-words">{reason}</dd>
               </>
             )}
           </dl>

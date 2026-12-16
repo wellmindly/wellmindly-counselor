@@ -65,6 +65,10 @@ test("the history lists every session with its status and ratings, and links eac
   const history = page.getByRole("region", { name: "Session history" });
   const rows = history.getByRole("listitem");
   await expect(rows).toHaveCount(3);
+  // The count matches the list (it used to leave out the cancelled one), and says how many did not go ahead.
+  const count = page.locator("main").locator("span", { hasText: /^Sessions$/ }).locator("..");
+  await expect(count).toContainText("3");
+  await expect(count).toContainText("1 cancelled");
   // Newest first: upcoming, cancelled, completed.
   await expect(rows.nth(0)).toContainText("Confirmed");
   await expect(rows.nth(1)).toContainText("Cancelled by student");

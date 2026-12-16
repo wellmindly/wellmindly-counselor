@@ -68,6 +68,9 @@ export const Sessions: React.FC = () => {
   const [noteError, setNoteError] = useState<string | null>(null);
   // The draft being continued, if the modal was opened from a draft rather than "Add Note".
   const [editingNote, setEditingNote] = useState<any | null>(null);
+  // Finalising cannot be undone, so it asks first. While true, the note modal is swapped for the
+  // confirmation (one dialog at a time); the note's text stays in state either way.
+  const [confirmingFinal, setConfirmingFinal] = useState(false);
 
   const [statusAction, setStatusAction] = useState<{ session: any; status: CounselorStatusChange } | null>(null);
   const [statusReason, setStatusReason] = useState('');
@@ -141,6 +144,17 @@ export const Sessions: React.FC = () => {
   const closeNoteModal = () => {
     setActiveSessionNote(null);
     setEditingNote(null);
+    setConfirmingFinal(false);
+  };
+
+  // The final save checks the note first, then asks before it saves.
+  const requestFinalise = () => {
+    if (!noteContent.trim()) {
+      setNoteError('Write the note before saving it.');
+      return;
+    }
+    setNoteError(null);
+    setConfirmingFinal(true);
   };
 
   /* Drafts can be saved and reopened as often as needed. Finalising (a new note
@@ -170,6 +184,7 @@ export const Sessions: React.FC = () => {
       fetchSessions(true);
     } catch (err: any) {
       // Keep the modal open so the text isn't lost; show why it failed there.
+      setConfirmingFinal(false);
       setNoteError(apiErrorMessage(err, 'Failed to save session note.'));
       // e.g. 409 NOTE_FINALISED: someone finalised it in another tab.
       if (err?.response?.status === 409) fetchSessions(true);
@@ -561,7 +576,7 @@ export const Sessions: React.FC = () => {
       </div>
 
       {/* Session Note Modal */}
-      {activeSessionNote && (
+      {activeSessionNote && !confirmingFinal && (
         <Modal labelledBy="note-modal-title" onClose={closeNoteModal}>
             <h3 id="note-modal-title" className="text-lg font-semibold text-slate-900">
               {editingNote ? 'Continue Draft Note' : 'Add Session Note'} ({activeSessionNote.student?.firstName})
@@ -624,11 +639,36 @@ export const Sessions: React.FC = () => {
                 {savingNote ? 'Saving...' : 'Save Draft'}
               </button>
               <button
-                onClick={() => handleSaveNote(false)}
+                onClick={requestFinalise}
                 disabled={savingNote}
                 className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
               >
                 {savingNote ? 'Saving...' : editingNote ? 'Finalise Note' : 'Save Final Note'}
+              </button>
+            </div>
+        </Modal>
+      )}
+
+      {/* Finalise confirmation: a final note can't be edited afterwards. */}
+      {activeSessionNote && confirmingFinal && (
+        <Modal labelledBy="finalise-note-title" onClose={() => !savingNote && setConfirmingFinal(false)}>
+            <h3 id="finalise-note-title" className="text-lg font-semibold text-slate-900">
+              Finalise this note? You can't edit it afterwards.
+            </h3>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                onClick={() => setConfirmingFinal(false)}
+                disabled={savingNote}
+                className="min-h-11 px-4 py-2 text-slate-600 hover:text-slate-800 text-sm font-semibold"
+              >
+                Keep editing
+              </button>
+              <button
+                onClick={() => handleSaveNote(false)}
+                disabled={savingNote}
+                className="min-h-11 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {savingNote ? 'Saving...' : 'Finalise'}
               </button>
             </div>
         </Modal>

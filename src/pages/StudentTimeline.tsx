@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { describeTimeZone, formatDate, formatSessionTime, resolveTimeZone } from '../utils/time';
 import { useNow } from '../lib/useNow';
 import { syncServerClock } from '../lib/serverClock';
-import { countedSessions, orderStudents } from '../utils/studentList';
+import { orderStudents } from '../utils/studentList';
 import { STATUS_LABEL, bucketOf, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
 
 export const StudentTimeline: React.FC = () => {
@@ -83,6 +83,12 @@ export const StudentTimeline: React.FC = () => {
         .sort((a: any, b: any) => startOf(a) - startOf(b))[0] || null,
     [timeline, nowMs]
   );
+
+  // The history lists every session, cancelled and expired ones too, so the count does as well
+  // and says how many of them did not go ahead.
+  const notHeld = (timeline?.sessions || []).filter((s: any) => isCancelled(s));
+  const cancelledCount = notHeld.length;
+  const notHeldLabel = notHeld.some((s: any) => s.status === 'EXPIRED') ? 'cancelled or expired' : 'cancelled';
 
   // ?student=<id> (from the dashboard's Next up) opens that student when they are
   // in the counselor's list; otherwise the first student of that order. Once,
@@ -193,7 +199,10 @@ export const StudentTimeline: React.FC = () => {
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-xs font-semibold text-slate-500 block">Sessions</span>
-                    <span className="text-2xl font-semibold text-indigo-600">{countedSessions(timeline.sessions).length}</span>
+                    <span className="text-2xl font-semibold text-indigo-600">{timeline.sessions?.length ?? 0}</span>
+                    {cancelledCount > 0 && (
+                      <span className="text-xs text-slate-500 block">{cancelledCount} {notHeldLabel}</span>
+                    )}
                   </div>
                 </div>
 
