@@ -55,6 +55,17 @@ test.describe("login page", () => {
     await page.getByRole("button", { name: "Sign In to Portal" }).click();
     await expect(page.getByText("Could not reach the server.")).toBeVisible();
   });
+
+  test("a server fault says sign-in is unavailable, never 'check credentials' or the server's text", async ({ page, api }) => {
+    api.json("POST", "/v1/counselors/login", { success: false, error: { code: "INTERNAL", message: "Internal server error" } }, 503);
+    await page.goto("/login");
+    await page.getByLabel("Email Address").fill("counselor@example.test");
+    await page.getByLabel("Password", { exact: true }).fill("not-a-real-password");
+    await page.getByRole("button", { name: "Sign In to Portal" }).click();
+    await expect(page.getByText("Sign-in is not available right now. Please try again in a few minutes.")).toBeVisible();
+    await expect(page.getByText(/check credentials/i)).toHaveCount(0);
+    await expect(page.getByText("Internal server error")).toHaveCount(0);
+  });
 });
 
 test.describe("expired session", () => {
