@@ -17,6 +17,22 @@ test('admin and deleted-account defaults: the badge says who cancelled, the reas
   assert.deepEqual(cancellationDisplay({ status: 'CANCELLED_BY_COUNSELOR', cancellationReason: 'Counselor account deleted' }), { badge: 'Cancelled: account deleted', reason: null });
 });
 
+test('the admin console default (master calendar, no reason typed) reads as Cancelled by WellMindly', () => {
+  assert.deepEqual(
+    cancellationDisplay({ status: 'CANCELLED_BY_COUNSELOR', cancellationReason: 'Cancelled by Clinical Administrator' }),
+    { badge: 'Cancelled by WellMindly', reason: null }
+  );
+  assert.deepEqual(
+    cancellationDisplay({ status: 'CANCELLED_BY_COUNSELOR', cancellationReason: '  cancelled by  clinical administrator ' }),
+    { badge: 'Cancelled by WellMindly', reason: null }
+  );
+  // Only for its own status: on a student cancellation it is shown as written.
+  assert.deepEqual(
+    cancellationDisplay({ status: 'CANCELLED_BY_STUDENT', cancellationReason: 'Cancelled by Clinical Administrator' }),
+    { badge: 'Cancelled by student', reason: 'Cancelled by Clinical Administrator' }
+  );
+});
+
 test('a typed reason is shown; a default only counts for its own status', () => {
   assert.deepEqual(cancellationDisplay({ status: 'CANCELLED_BY_STUDENT', cancellationReason: 'Exam clash' }), { badge: 'Cancelled by student', reason: 'Exam clash' });
   assert.deepEqual(cancellationDisplay({ status: 'CANCELLED_BY_COUNSELOR', cancellationReason: 'Unwell today' }), { badge: 'Cancelled by you', reason: 'Unwell today' });

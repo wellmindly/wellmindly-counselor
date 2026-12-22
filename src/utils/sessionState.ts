@@ -27,6 +27,9 @@ export const STATUS_LABEL: Record<string, string> = {
  *  - routes/v1/students.ts (student cancels): "Cancelled by student"
  *  - routes/v1/counselors.ts (counselor cancels): "Cancelled by counselor"
  *  - routes/v1/admin.ts (master calendar): "Cancelled by Administrator from Master Calendar"
+ *  - wellmindly-admin src/main.js cancelSessionAdmin (master calendar, no reason typed): the console
+ *    always sends "Cancelled by Clinical Administrator", so the backend default above is never
+ *    stored from the console. A reason the admin types is shown as typed (backlog B-103).
  *  - routes/auth.ts anonymiseCounselor (account deleted): "Counselor account deleted"
  * The admin and deleted-account cases are stored as CANCELLED_BY_COUNSELOR, so for them the
  * badge says who really cancelled instead of "Cancelled by you".
@@ -37,6 +40,7 @@ const DEFAULT_CANCEL_REASONS: Record<string, Record<string, string>> = {
     'cancelled by counselor': 'Cancelled by you',
     'cancelled by you': 'Cancelled by you',
     'cancelled by administrator from master calendar': 'Cancelled by WellMindly',
+    'cancelled by clinical administrator': 'Cancelled by WellMindly',
     'counselor account deleted': 'Cancelled: account deleted',
   },
 };
