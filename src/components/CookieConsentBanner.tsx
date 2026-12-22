@@ -111,12 +111,12 @@ export function CookieConsentBanner() {
                 </div>
                 <div className="sm:space-y-1">
                   <h2 className="sr-only text-sm font-semibold text-slate-900 sm:not-sr-only">
-                    Counselor Portal &bull; Privacy &amp; Telemetry
+                    Cookies on the Counselor Portal
                   </h2>
                   <p className="text-xs leading-relaxed text-slate-600 max-w-2xl">
-                    <span className="sm:hidden">Cookies keep you signed in. Analytics is optional.</span>
+                    <span className="sm:hidden">Sign-in storage is needed. Google Analytics is optional.</span>
                     <span className="hidden sm:inline">
-                      WellMindly uses strictly necessary cookies for secure clinical authentication. With your permission, aggregate telemetry helps us improve portal stability and schedule workflows. We never record student clinical timelines or consultation notes.
+                      The portal stores your sign-in in this browser so you stay signed in. If you allow it, Google Analytics counts which pages are opened, so we can see what to improve. It is never sent session notes, messages or student names.
                     </span>
                   </p>
                 </div>
@@ -164,7 +164,7 @@ export function CookieConsentBanner() {
               <div className="flex items-center gap-2.5">
                 <Shield className="h-5 w-5 text-indigo-600" />
                 <h3 id="counselor-cookie-modal-title" className="text-base font-semibold text-slate-900">
-                  Counselor Portal Privacy Choices
+                  Your privacy choices
                 </h3>
               </div>
               <button
@@ -180,22 +180,22 @@ export function CookieConsentBanner() {
             <div className="space-y-4 py-4 text-xs">
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900">Strictly Necessary Cookies</span>
+                  <span className="font-semibold text-slate-900">Needed to sign in</span>
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-2xs font-semibold text-emerald-800">
                     Always Active
                   </span>
                 </div>
                 <p className="mt-1 text-slate-600">
-                  Required for clinical credentials, authenticated JWT persistence, and route protection.
+                  Keeps you signed in on this browser. The portal does not work without it.
                 </p>
               </div>
 
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-semibold text-slate-900">Analytics (GA4 & Clarity)</span>
+                    <span className="font-semibold text-slate-900">Google Analytics</span>
                     <p className="mt-0.5 text-slate-600">
-                      Anonymous aggregate metrics for dashboard navigation and calendar availability workflows.
+                      Counts which pages are opened, so we can see what to improve. Off unless you turn it on.
                     </p>
                   </div>
                   <label className="relative ml-4 inline-flex cursor-pointer items-center">
@@ -210,7 +210,7 @@ export function CookieConsentBanner() {
                   </label>
                 </div>
                 <div className="mt-2 text-2xs text-slate-500 border-t border-slate-200/60 pt-2">
-                  ✓ Clinical notes masked &bull; ✓ Student history excluded from session recordings
+                  Never sent: session notes, messages or student names. No screen recording is used on this portal.
                 </div>
               </div>
             </div>
