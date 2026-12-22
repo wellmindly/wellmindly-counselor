@@ -108,7 +108,7 @@ export const Sessions: React.FC = () => {
       .then((res) => {
         syncServerClock(res.data);
         if (res.data.success) {
-          setSessions(res.data.data);
+          setSessions(Array.isArray(res.data.data) ? res.data.data : []);
         }
       })
       .catch((err) => {
@@ -425,7 +425,7 @@ export const Sessions: React.FC = () => {
         <h1 className="text-2xl font-semibold text-slate-900">Sessions</h1>
         <p className="text-sm text-slate-500">
           Times shown in {describeTimeZone(timeZone)}.{' '}
-          <Link to="/profile" className="text-indigo-700 hover:underline">
+          <Link to="/profile" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">
             Change time zone
           </Link>
         </p>

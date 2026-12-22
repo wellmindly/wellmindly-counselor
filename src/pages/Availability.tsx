@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, apiErrorMessage } from '../api';
+import { api, apiErrorMessage, describeError } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { describeTimeZone, dayKeyInZone, formatClock, formatDate, formatTimeRange, resolveTimeZone } from '../utils/time';
 import {
@@ -109,7 +109,7 @@ export const Availability: React.FC = () => {
       const res = await api.get('/counselors/me/exceptions');
       if (res.data.success) setExceptions(res.data.data);
     } catch (err) {
-      console.error('Failed to fetch exceptions:', err);
+      console.warn('Could not load blocked hours:', describeError(err));
       // Silently swallowing this left every hour reading "Available", so a
       // counselor could believe blocked time was open (or block it twice).
       setError(apiErrorMessage(err, 'Could not load your blocked hours. Refresh before making changes.'));
@@ -122,10 +122,10 @@ export const Availability: React.FC = () => {
       .get('/counselors/me/sessions')
       .then((res) => {
         syncServerClock(res.data);
-        if (res.data.success) setSessions(res.data.data);
+        if (res.data.success) setSessions(Array.isArray(res.data.data) ? res.data.data : []);
       })
       .catch((err) => {
-        console.error('Failed to fetch sessions:', err);
+        console.warn('Could not load sessions:', describeError(err));
         setSessionsError(apiErrorMessage(err, 'Could not load your sessions, so booked hours are not marked.'));
       });
   }, [fetchExceptions]);

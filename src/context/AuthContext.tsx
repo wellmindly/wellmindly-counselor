@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api, SESSION_EXPIRED_EVENT } from '../api';
+import { api, describeError, SESSION_EXPIRED_EVENT } from '../api';
 
 interface User {
   id: string;
@@ -19,6 +19,8 @@ interface AuthContextType {
   logout: () => void;
   refreshProfile: () => Promise<void>;
   loading: boolean;
+  /** True when the last profile load failed for a reason other than an expired session. */
+  profileError: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [profileError, setProfileError] = useState(false);
 
   const refreshProfile = async () => {
     if (!localStorage.getItem('counselor_token')) {
@@ -39,9 +42,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data.success) {
         setProfile(res.data.data);
         setUser(res.data.data.user);
+        setProfileError(false);
+      } else {
+        setProfileError(true);
       }
     } catch (err) {
-      console.error('Failed to load profile:', err);
+      // Status or code only: the full error object carries request details.
+      console.warn('Could not load profile:', describeError(err));
+      setProfileError(true);
     } finally {
       setLoading(false);
     }
@@ -63,6 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setUser(null);
     setProfile(null);
+    setProfileError(false);
   };
 
   // The api interceptor has already dropped the dead token; clear the in-memory
@@ -74,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, profile, login, logout, refreshProfile, loading }}>
+    <AuthContext.Provider value={{ token, user, profile, login, logout, refreshProfile, loading, profileError }}>
       {children}
     </AuthContext.Provider>
   );

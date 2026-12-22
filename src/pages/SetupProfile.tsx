@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { isAxiosError } from 'axios';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api, apiErrorMessage, resolveAvatarUrl } from '../api';
+import { api, apiErrorMessage, describeError, resolveAvatarUrl } from '../api';
 import {
   AVATAR_ACCEPT,
   AVATAR_MAX_UPLOAD_BYTES,
@@ -147,7 +147,7 @@ export const SetupProfile: React.FC = () => {
         setAvatarLoadFailed(false);
       }
     } catch (err: any) {
-      console.error('Avatar setup upload error:', err);
+      console.warn('Photo upload failed:', describeError(err));
       setError(
         isAxiosError(err)
           ? apiErrorMessage(err, 'Could not upload the photo. Please try another one.')

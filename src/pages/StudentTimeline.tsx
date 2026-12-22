@@ -34,7 +34,7 @@ export const StudentTimeline: React.FC = () => {
       .then((res) => {
         syncServerClock(res.data);
         if (res.data.success) {
-          setSessions(res.data.data);
+          setSessions(Array.isArray(res.data.data) ? res.data.data : []);
         }
       })
       .catch((err) => setLoadError(apiErrorMessage(err, 'Could not load your students.')))
@@ -57,7 +57,13 @@ export const StudentTimeline: React.FC = () => {
       .get(`/counselors/me/students/${selectedStudentId}/timeline`)
       .then((res) => {
         if (!cancelled && res.data.success) {
-          setTimeline(res.data.data);
+          // Missing lists count as empty, so an unexpected response never takes the page down.
+          const data = res.data.data || {};
+          setTimeline({
+            ...data,
+            sessions: Array.isArray(data.sessions) ? data.sessions : [],
+            notes: Array.isArray(data.notes) ? data.notes : [],
+          });
         }
       })
       .catch((err) => {
