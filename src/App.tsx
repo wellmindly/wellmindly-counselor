@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Login } from './pages/Login';
@@ -14,8 +15,16 @@ import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { openConsentPreferences } from './lib/analytics';
 
+/** Public pages (sign-in, reset, invite) get the main landmark the signed-in layout has. */
+const PublicPage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <main id="main" tabIndex={-1} className="focus:outline-none">
+    <ErrorBoundary>{children}</ErrorBoundary>
+  </main>
+);
+
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { token, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -38,7 +47,9 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
         Skip to main content
       </a>
       <Navbar />
-      <main id="main" tabIndex={-1} className="pb-6 focus:outline-none">{children}</main>
+      <main id="main" tabIndex={-1} className="pb-6 focus:outline-none">
+        <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>
+      </main>
       <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-center">
         <button
           type="button"
@@ -59,9 +70,9 @@ export default function App() {
         <AnalyticsTracker />
         <CookieConsentBanner />
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/setup-profile" element={<SetupProfile />} />
+          <Route path="/login" element={<PublicPage><Login /></PublicPage>} />
+          <Route path="/reset-password" element={<PublicPage><ResetPassword /></PublicPage>} />
+          <Route path="/setup-profile" element={<PublicPage><SetupProfile /></PublicPage>} />
           <Route
             path="/"
             element={

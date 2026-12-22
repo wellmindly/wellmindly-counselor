@@ -81,6 +81,10 @@ api.interceptors.response.use(
  * error banner turned into a blank screen.
  */
 export const apiErrorMessage = (err: unknown, fallback: string): string => {
+  const response = (err as { response?: { status?: number } })?.response;
+  // No response (offline, server down) or a server fault: the server's own text ("Internal
+  // server error") helps nobody, so the page's own sentence is shown instead.
+  if (isAxiosLike(err) && (!response || (typeof response.status === 'number' && response.status >= 500))) return fallback;
   const payload = (err as { response?: { data?: { error?: unknown; message?: unknown } } })?.response?.data;
   const error = payload?.error;
 
@@ -92,4 +96,15 @@ export const apiErrorMessage = (err: unknown, fallback: string): string => {
   if (typeof payload?.message === 'string' && payload.message.trim()) return payload.message;
 
   return fallback;
+};
+
+const isAxiosLike = (err: unknown): boolean =>
+  !!err && typeof err === 'object' && ('isAxiosError' in err || 'response' in err || 'request' in err);
+
+/** A short, safe description of an error for the console: HTTP status or error code, never the request. */
+export const describeError = (err: unknown): string => {
+  const e = err as { response?: { status?: number }; code?: unknown; name?: unknown };
+  if (typeof e?.response?.status === 'number') return `HTTP ${e.response.status}`;
+  if (typeof e?.code === 'string') return e.code;
+  return typeof e?.name === 'string' ? e.name : 'error';
 };

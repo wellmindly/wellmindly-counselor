@@ -35,7 +35,9 @@ test("a failed load offers Retry, which loads the list", async ({ page, api, sig
   await page.goto("/students");
 
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Server error");
+  // A server fault shows the page's own sentence, never the server's text.
+  await expect(alert).toContainText("Could not load your students.");
+  await expect(alert).not.toContainText("Server error");
 
   const sessions = sessionsFor(now);
   api.json("GET", "/v1/counselors/me/sessions", { success: true, data: sessions });
@@ -87,7 +89,7 @@ test("a failed history load offers Retry for that student", async ({ page, api, 
   await signIn();
   await page.goto("/students");
 
-  await expect(page.getByRole("alert")).toContainText("Server error");
+  await expect(page.getByRole("alert")).toContainText("Could not load this student's history.");
   api.json("GET", `/v1/counselors/me/students/${riley.id}/timeline`, {
     success: true,
     data: { student: riley, sessions, notes: [] },

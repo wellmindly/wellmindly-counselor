@@ -58,10 +58,14 @@ export const Login: React.FC = () => {
       // No response means the request never reached the API (offline, server
       // down). Blaming the credentials there sent counselors off to reset a
       // password that was fine.
+      // A server fault (5xx) is not the counselor's fault either: say so, never "check credentials".
+      const status = err?.response?.status;
       setError(
-        err?.response
-          ? apiErrorMessage(err, 'Login failed. Please check credentials.')
-          : 'Could not reach the server. Check your connection and try again.'
+        !err?.response
+          ? 'Could not reach the server. Check your connection and try again.'
+          : typeof status === 'number' && status >= 500
+            ? 'Sign-in is not available right now. Please try again in a few minutes.'
+            : apiErrorMessage(err, 'Login failed. Please check credentials.')
       );
     } finally {
       setLoading(false);

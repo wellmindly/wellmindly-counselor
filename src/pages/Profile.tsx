@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { api, apiErrorMessage, resolveAvatarUrl } from '../api';
+import { api, apiErrorMessage, describeError, resolveAvatarUrl } from '../api';
 import {
   AVATAR_ACCEPT,
   AVATAR_MAX_UPLOAD_BYTES,
@@ -18,7 +18,11 @@ import { expertiseError, initialExpertiseKeys } from '../utils/expertise';
 
 export const Profile: React.FC = () => {
   usePageTitle('Profile');
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, loading: profileLoading, profileError: profileLoadFailed } = useAuth();
+  const [retrying, setRetrying] = useState(false);
+  // What the form was filled with, so a save sends only what the counselor changed (never
+  // empty fields over a saved profile).
+  const loadedRef = useRef<{ credentials: string; expertise: string[]; bio: string; phone: string; avatarUrl: string; timezone: string } | null>(null);
 
   const [credentials, setCredentials] = useState('');
   const expertiseAreas = useExpertiseAreas();
@@ -47,13 +51,22 @@ export const Profile: React.FC = () => {
 
   useEffect(() => {
     if (profile) {
-      setCredentials(profile.credentials || '');
-      // Saved free text that matches no area is left out; the counselor picks again.
-      setExpertise(initialExpertiseKeys(profile));
-      setBio(profile.bio || '');
-      setPhone(profile.phone || '');
-      setAvatarUrl(profile.avatarUrl || '');
-      setTimezone(canonicalTimeZone(profile.user?.timezone));
+      const loaded = {
+        credentials: profile.credentials || '',
+        // Saved free text that matches no area is left out; the counselor picks again.
+        expertise: initialExpertiseKeys(profile),
+        bio: profile.bio || '',
+        phone: profile.phone || '',
+        avatarUrl: profile.avatarUrl || '',
+        timezone: canonicalTimeZone(profile.user?.timezone),
+      };
+      loadedRef.current = loaded;
+      setCredentials(loaded.credentials);
+      setExpertise(loaded.expertise);
+      setBio(loaded.bio);
+      setPhone(loaded.phone);
+      setAvatarUrl(loaded.avatarUrl);
+      setTimezone(loaded.timezone);
     }
     if (user?.email) {
       setEmail(user.email);
@@ -105,7 +118,7 @@ export const Profile: React.FC = () => {
         await refreshProfile();
       }
     } catch (err: any) {
-      console.error('Avatar upload error:', err);
+      console.warn('Photo upload failed:', describeError(err));
       // Server message first ("Only PNG, JPEG, WebP or GIF images can be uploaded",
       // "Image is too large (maximum 5 MB)"), then our own pre-upload checks.
       setProfileError(
@@ -130,17 +143,27 @@ export const Profile: React.FC = () => {
       firstExpertiseRef.current?.focus();
       return;
     }
+    const loaded = loadedRef.current;
+    if (!profile || !loaded) {
+      // Never save over a profile that did not load: the form would be empty.
+      setProfileError('Your profile has not loaded, so nothing was saved. Try again in a moment.');
+      return;
+    }
+    const changes: Record<string, unknown> = {};
+    if (credentials !== loaded.credentials) changes.credentials = credentials;
+    if (expertise.join('|') !== loaded.expertise.join('|')) changes.expertise = expertise;
+    if (bio !== loaded.bio) changes.bio = bio;
+    if (phone !== loaded.phone) changes.phone = phone;
+    if (avatarUrl !== loaded.avatarUrl) changes.avatarUrl = avatarUrl;
+    if (timezone !== loaded.timezone) changes.timezone = timezone;
+    if (Object.keys(changes).length === 0) {
+      setMessage('Nothing to save: your profile is unchanged.');
+      return;
+    }
     setSaving(true);
 
     try {
-      const res = await api.put('/counselors/me/profile', {
-        credentials,
-        expertise,
-        bio,
-        phone,
-        avatarUrl,
-        timezone,
-      });
+      const res = await api.put('/counselors/me/profile', changes);
 
       if (res.data.success) {
         setMessage('Profile saved.');
@@ -239,7 +262,43 @@ export const Profile: React.FC = () => {
         </div>
       )}
 
-      {/* Clinical Profile Settings */}
+      {!profile ? (
+        profileLoading || retrying ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 space-y-4 animate-pulse" aria-busy="true" aria-label="Loading your profile">
+            <div className="h-5 w-40 rounded bg-slate-200" />
+            <div className="h-11 rounded-xl bg-slate-100" />
+            <div className="h-24 rounded-xl bg-slate-100" />
+          </div>
+        ) : (
+          <div role="alert" className="bg-white rounded-2xl border border-rose-200 p-8 space-y-3">
+            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-rose-600" aria-hidden="true" />
+              <span>Could not load your profile</span>
+            </h2>
+            <p className="text-sm text-slate-600">
+              {profileLoadFailed
+                ? 'Your saved details are safe. Nothing can be edited here until they load, so nothing is overwritten.'
+                : 'Your details are not available right now.'}
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                setRetrying(true);
+                try {
+                  await refreshProfile();
+                } finally {
+                  setRetrying(false);
+                }
+              }}
+              className="min-h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+            >
+              Retry
+            </button>
+          </div>
+        )
+      ) : (
+      <>
+      {/* Profile details */}
       <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
         <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
           <Award className="w-5 h-5 text-indigo-600" aria-hidden="true" />
@@ -489,6 +548,8 @@ export const Profile: React.FC = () => {
           </button>
         </div>
       </form>
+      </>
+      )}
     </div>
   );
 };

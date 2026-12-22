@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Video, ArrowRight, AlertCircle, Star, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api, apiErrorMessage } from '../api';
+import { api, apiErrorMessage, describeError } from '../api';
 import {
   resolveTimeZone,
   describeTimeZone,
@@ -54,10 +54,10 @@ export const Dashboard: React.FC = () => {
       .get('/counselors/me/sessions')
       .then((res) => {
         syncServerClock(res.data);
-        if (res.data.success) setSessions(res.data.data);
+        if (res.data.success) setSessions(Array.isArray(res.data.data) ? res.data.data : []);
       })
       .catch((err) => {
-        console.error('Failed to fetch sessions:', err);
+        console.warn('Could not load sessions:', describeError(err));
         // Without this the page read as a free day rather than a failed request.
         setLoadError(apiErrorMessage(err, 'Could not load your sessions.'));
       })
