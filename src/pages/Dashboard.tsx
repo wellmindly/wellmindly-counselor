@@ -17,7 +17,7 @@ import { usePageTitle } from '../lib/usePageTitle';
 import { useNow } from '../lib/useNow';
 import { syncServerClock } from '../lib/serverClock';
 import { ENGAGEMENT_WORDS, prepFor } from '../utils/sessionPrep';
-import { STATUS_LABEL, bucketOf, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
+import { STATUS_LABEL, bucketOf, cancellationDisplay, canJoin, endOf, inJoinWindow, isCancelled, meetingLinkOf, startOf, JOIN_OPENS_MS } from '../utils/sessionState';
 
 const greetingFor = (nowMs: number, tz: string, firstName?: string) => {
   const hour = Number(
@@ -35,7 +35,7 @@ const card = 'bg-white rounded-2xl border border-slate-200';
 // Same words as the Sessions page badge, so "Ended" never hides a missing status or note.
 const endedLabel = (s: any, nowMs: number) => {
   if (bucketOf(s, nowMs) === 'needsNotes') return s.status === 'COMPLETED' ? 'No note yet' : 'Status not set';
-  return STATUS_LABEL[s.status] || 'Ended';
+  return STATUS_LABEL[s.status] ? cancellationDisplay(s).badge : 'Ended';
 };
 
 export const Dashboard: React.FC = () => {

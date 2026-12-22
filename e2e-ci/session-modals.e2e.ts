@@ -128,3 +128,37 @@ test('a student cancellation without a reason says "Cancelled by student" once',
   const blake = page.getByRole("listitem").filter({ hasText: "Blake Student" });
   await expect(blake.getByText("Exam clash")).toBeVisible();
 });
+
+test("counselor, admin and deleted-account default reasons are not repeated; the badge says who cancelled", async ({ page, api }) => {
+  const cancelled = (id: string, cancellationReason: string, firstName: string) => ({
+    ...done(),
+    id,
+    status: "CANCELLED_BY_COUNSELOR",
+    cancellationReason,
+    student: { id: `st-${id}`, firstName, lastName: "Student", email: `${id}@example.test` },
+  });
+  api.json("GET", "/v1/counselors/me/sessions", {
+    success: true,
+    data: [
+      cancelled("ci-cc-1", "Cancelled by counselor", "Casey"),
+      cancelled("ci-cc-2", "Cancelled by Administrator from Master Calendar", "Drew"),
+      cancelled("ci-cc-3", "Unwell today", "Emery"),
+    ],
+  });
+  await page.goto("/sessions?tab=cancelled");
+  const casey = page.getByRole("listitem").filter({ hasText: "Casey Student" });
+  await expect(casey.getByText("Cancelled by you")).toHaveCount(1);
+  await casey.getByRole("button", { name: /Casey Student/ }).first().click();
+  await expect(casey.getByText("Cancelled by counselor")).toHaveCount(0);
+  await expect(casey.getByText("Reason", { exact: true })).toHaveCount(0);
+
+  const drew = page.getByRole("listitem").filter({ hasText: "Drew Student" });
+  await expect(drew.getByText("Cancelled by WellMindly")).toHaveCount(1);
+  await expect(drew.getByText("Cancelled by you")).toHaveCount(0);
+  await expect(drew.getByText(/Master Calendar/)).toHaveCount(0);
+
+  // A typed reason is still shown, with the usual badge.
+  const emery = page.getByRole("listitem").filter({ hasText: "Emery Student" });
+  await expect(emery.getByText("Cancelled by you")).toHaveCount(1);
+  await expect(emery.getByText("Unwell today")).toBeVisible();
+});

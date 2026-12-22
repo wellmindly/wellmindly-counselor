@@ -19,7 +19,7 @@ import type { RowMenuItem } from './RowMenu';
 import { dayKeyInZone, formatClock, formatSessionTime } from '../../utils/time';
 import {
   EVALUABLE_STATUSES,
-  STATUS_LABEL,
+  cancellationDisplay,
   allowedStatusChanges,
   canJoin,
   inJoinWindow,
@@ -107,7 +107,8 @@ export function SessionRow({
   const latestNote = finals[finals.length - 1];
 
   const statusNotSet = bucket === 'needsNotes' && session.status !== 'COMPLETED';
-  const badgeLabel = statusNotSet ? 'Status not set' : STATUS_LABEL[session.status] || session.status;
+  const shown = cancellationDisplay(session);
+  const badgeLabel = statusNotSet ? 'Status not set' : shown.badge;
   const badgeTone = statusNotSet
     ? 'bg-amber-50 text-amber-800'
     : cancelled
@@ -243,12 +244,9 @@ export function SessionRow({
     }
   }
 
-  // The student-cancel route stores "Cancelled by student" as the reason when none was given,
-  // which only repeats the badge: show a reason only when it says something more.
-  const reason =
-    cancelled && session.cancellationReason && session.cancellationReason.trim().toLowerCase() !== badgeLabel.trim().toLowerCase()
-      ? session.cancellationReason
-      : null;
+  // A default reason stored by the backend only repeats the badge: show a reason only when it says
+  // something more (cancellationDisplay in utils/sessionState.ts).
+  const reason = cancelled ? shown.reason : null;
 
   const hint = (() => {
     if (bucket === 'needsNotes') {

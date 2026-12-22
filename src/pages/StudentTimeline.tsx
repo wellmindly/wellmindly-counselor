@@ -8,7 +8,7 @@ import { describeTimeZone, formatDate, formatSessionTime, resolveTimeZone } from
 import { useNow } from '../lib/useNow';
 import { syncServerClock } from '../lib/serverClock';
 import { orderStudents } from '../utils/studentList';
-import { STATUS_LABEL, bucketOf, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
+import { bucketOf, cancellationDisplay, isCancelled, startOf, studentFeedbackOf } from '../utils/sessionState';
 
 export const StudentTimeline: React.FC = () => {
   usePageTitle('Students');
@@ -233,7 +233,7 @@ export const StudentTimeline: React.FC = () => {
                                 <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">Status not set</span>
                               ) : (
                                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                                  {STATUS_LABEL[s.status] || s.status}
+                                  {cancellationDisplay(s).badge}
                                 </span>
                               )}
                               {Number.isInteger(engagement) && (
