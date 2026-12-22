@@ -162,3 +162,35 @@ test("counselor, admin and deleted-account default reasons are not repeated; the
   await expect(emery.getByText("Cancelled by you")).toHaveCount(1);
   await expect(emery.getByText("Unwell today")).toBeVisible();
 });
+
+test("cancelledBy sets the badge: an admin's typed reason reads Cancelled by WellMindly (B-103)", async ({ page, api }) => {
+  const row = (id: string, cancellationReason: string, cancelledBy: string | null, firstName: string) => ({
+    ...done(),
+    id,
+    status: "CANCELLED_BY_COUNSELOR",
+    cancellationReason,
+    cancelledBy,
+    student: { id: `st-${id}`, firstName, lastName: "Student", email: `${id}@example.test` },
+  });
+  api.json("GET", "/v1/counselors/me/sessions", {
+    success: true,
+    data: [
+      row("ci-cb-1", "Counselor unavailable this week", "ADMIN", "Finley"),
+      row("ci-cb-2", "Counselor account deleted", "SYSTEM", "Gray"),
+      row("ci-cb-3", "Room booked", null, "Harper"),
+    ],
+  });
+  await page.goto("/sessions?tab=cancelled");
+  const finley = page.getByRole("listitem").filter({ hasText: "Finley Student" });
+  await expect(finley.getByText("Cancelled by WellMindly")).toHaveCount(1);
+  await expect(finley.getByText("Cancelled by you")).toHaveCount(0);
+  await finley.getByRole("button", { name: /Finley Student/ }).first().click();
+  await expect(page.locator("#session-detail-ci-cb-1").getByText("Counselor unavailable this week")).toBeVisible();
+
+  const gray = page.getByRole("listitem").filter({ hasText: "Gray Student" });
+  await expect(gray.getByText("Cancelled: account deleted")).toHaveCount(1);
+
+  // An older row without cancelledBy keeps today's reading.
+  const harper = page.getByRole("listitem").filter({ hasText: "Harper Student" });
+  await expect(harper.getByText("Cancelled by you")).toHaveCount(1);
+});

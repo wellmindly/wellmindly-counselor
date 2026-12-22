@@ -217,7 +217,12 @@ export const Sessions: React.FC = () => {
       setSessions((prev) =>
         prev.map((s) =>
           s.id === session.id
-            ? { ...s, status: updated?.status || status, cancellationReason: updated?.cancellationReason ?? s.cancellationReason }
+            ? {
+                ...s,
+                status: updated?.status || status,
+                cancellationReason: updated?.cancellationReason ?? s.cancellationReason,
+                cancelledBy: updated?.cancelledBy ?? s.cancelledBy,
+              }
             : s
         )
       );

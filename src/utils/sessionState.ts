@@ -32,7 +32,8 @@ export const STATUS_LABEL: Record<string, string> = {
  *    stored from the console. A reason the admin types is shown as typed (backlog B-103).
  *  - routes/auth.ts anonymiseCounselor (account deleted): "Counselor account deleted"
  * The admin and deleted-account cases are stored as CANCELLED_BY_COUNSELOR, so for them the
- * badge says who really cancelled instead of "Cancelled by you".
+ * badge says who really cancelled instead of "Cancelled by you". Sessions cancelled since
+ * 2026-12-23 carry `cancelledBy` (below), which wins; these reasons are the fallback for older rows.
  */
 const DEFAULT_CANCEL_REASONS: Record<string, Record<string, string>> = {
   CANCELLED_BY_STUDENT: { 'cancelled by student': 'Cancelled by student' },
@@ -46,13 +47,36 @@ const DEFAULT_CANCEL_REASONS: Record<string, Record<string, string>> = {
 };
 
 /**
- * The badge and the reason line for a session. The reason is null when there is none, when the
- * session is not cancelled, or when it is a default that the badge already says.
+ * Who cancelled, as the backend records it (`CounselorSession.cancelledBy`, wellmindly-backend
+ * src/lib/sessionCancel.ts, B-103), and the badge for each. Null on sessions cancelled before
+ * 2026-12-23; those fall back to the reason matching above.
  */
-export function cancellationDisplay(s: { status: string; cancellationReason?: string | null }): { badge: string; reason: string | null } {
-  const badge = STATUS_LABEL[s.status] || s.status;
+export const CANCELLED_BY_LABEL: Record<string, string> = {
+  STUDENT: 'Cancelled by student',
+  COUNSELOR: 'Cancelled by you',
+  ADMIN: 'Cancelled by WellMindly',
+  SYSTEM: 'Cancelled: account deleted',
+};
+
+/**
+ * The badge and the reason line for a session. The reason is null when there is none, when the
+ * session is not cancelled, or when it is a default that the badge already says. With
+ * `cancelledBy` the badge comes from it, so an admin's typed reason still reads "Cancelled by
+ * WellMindly" and the typed reason is shown under it.
+ */
+export function cancellationDisplay(s: { status: string; cancellationReason?: string | null; cancelledBy?: string | null }): { badge: string; reason: string | null } {
+  const cancelled = CANCELLED_STATUSES.includes(s.status);
+  const byLabel = cancelled && typeof s.cancelledBy === 'string' ? CANCELLED_BY_LABEL[s.cancelledBy] : undefined;
   const raw = typeof s.cancellationReason === 'string' ? s.cancellationReason.trim() : '';
-  if (!CANCELLED_STATUSES.includes(s.status) || !raw) return { badge, reason: null };
+  if (byLabel) {
+    if (!raw) return { badge: byLabel, reason: null };
+    const norm = raw.replace(/\s+/g, ' ').toLowerCase();
+    // A default reason (for any status) that says the same as the badge is not repeated.
+    const repeats = norm === byLabel.toLowerCase() || Object.values(DEFAULT_CANCEL_REASONS).some((m) => m[norm] === byLabel);
+    return { badge: byLabel, reason: repeats ? null : raw };
+  }
+  const badge = STATUS_LABEL[s.status] || s.status;
+  if (!cancelled || !raw) return { badge, reason: null };
   const norm = raw.replace(/\s+/g, ' ').toLowerCase();
   const fromDefault = DEFAULT_CANCEL_REASONS[s.status]?.[norm];
   if (fromDefault) return { badge: fromDefault, reason: null };
