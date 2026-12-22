@@ -21,6 +21,45 @@ export const STATUS_LABEL: Record<string, string> = {
   EXPIRED: 'Expired',
 };
 
+/**
+ * Reasons the backend stores when nobody typed one (wellmindly-backend main), per status, and the
+ * badge each one stands for. Such a reason only repeats the badge, so it is not shown as well.
+ *  - routes/v1/students.ts (student cancels): "Cancelled by student"
+ *  - routes/v1/counselors.ts (counselor cancels): "Cancelled by counselor"
+ *  - routes/v1/admin.ts (master calendar): "Cancelled by Administrator from Master Calendar"
+ *  - wellmindly-admin src/main.js cancelSessionAdmin (master calendar, no reason typed): the console
+ *    always sends "Cancelled by Clinical Administrator", so the backend default above is never
+ *    stored from the console. A reason the admin types is shown as typed (backlog B-103).
+ *  - routes/auth.ts anonymiseCounselor (account deleted): "Counselor account deleted"
+ * The admin and deleted-account cases are stored as CANCELLED_BY_COUNSELOR, so for them the
+ * badge says who really cancelled instead of "Cancelled by you".
+ */
+const DEFAULT_CANCEL_REASONS: Record<string, Record<string, string>> = {
+  CANCELLED_BY_STUDENT: { 'cancelled by student': 'Cancelled by student' },
+  CANCELLED_BY_COUNSELOR: {
+    'cancelled by counselor': 'Cancelled by you',
+    'cancelled by you': 'Cancelled by you',
+    'cancelled by administrator from master calendar': 'Cancelled by WellMindly',
+    'cancelled by clinical administrator': 'Cancelled by WellMindly',
+    'counselor account deleted': 'Cancelled: account deleted',
+  },
+};
+
+/**
+ * The badge and the reason line for a session. The reason is null when there is none, when the
+ * session is not cancelled, or when it is a default that the badge already says.
+ */
+export function cancellationDisplay(s: { status: string; cancellationReason?: string | null }): { badge: string; reason: string | null } {
+  const badge = STATUS_LABEL[s.status] || s.status;
+  const raw = typeof s.cancellationReason === 'string' ? s.cancellationReason.trim() : '';
+  if (!CANCELLED_STATUSES.includes(s.status) || !raw) return { badge, reason: null };
+  const norm = raw.replace(/\s+/g, ' ').toLowerCase();
+  const fromDefault = DEFAULT_CANCEL_REASONS[s.status]?.[norm];
+  if (fromDefault) return { badge: fromDefault, reason: null };
+  if (norm === badge.toLowerCase()) return { badge, reason: null };
+  return { badge, reason: raw };
+}
+
 export const LIVE_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'];
 export const CANCELLED_STATUSES = ['CANCELLED_BY_STUDENT', 'CANCELLED_BY_COUNSELOR', 'EXPIRED'];
 // Statuses for which a session took place (or was due to) and a counselor
